@@ -165,6 +165,35 @@ const assert = require("node:assert/strict");
   await view("results");
   if (process.env.PHONOLOGY_SCREENSHOTS) await page.screenshot({path: "phonology-results.png", fullPage: true});
 
+  // Enter inserts a template and selects the source; incomplete templates are not rules.
+  await view("words");
+  await page.locator("#words").fill("pata");
+  await view("rules");
+  const ruleEditor = page.locator("#rules");
+  await ruleEditor.fill("a > e");
+  await ruleEditor.press("End");
+  await ruleEditor.press("Enter");
+  assert.equal(await ruleEditor.inputValue(), "a > e\nsource → outcome / left_right");
+  assert.equal(await page.locator("#rule-count").innerText(), "1 rule");
+  assert.equal(await ruleEditor.evaluate(input => input.value.slice(input.selectionStart, input.selectionEnd)), "source");
+  await run();
+  assert.equal(await page.locator("#result-body tr").first().locator("td").nth(1).innerText(), "pete");
+  await view("rules");
+  await ruleEditor.fill("a > e\ne → i / _#");
+  await ruleEditor.press("End");
+  await ruleEditor.press("Enter");
+  assert.equal(await ruleEditor.inputValue(), "a > e\ne → i / _#\nsource → outcome / left_right");
+  await run();
+  assert.equal(await page.locator("#result-body tr").first().locator("td").nth(1).innerText(), "peti");
+  await view("rules");
+  await ruleEditor.fill("");
+  await ruleEditor.press("Enter");
+  assert.equal(await ruleEditor.inputValue(), "source → outcome / left_right");
+  await ruleEditor.press("End");
+  await ruleEditor.press("Shift+Enter");
+  assert.equal(await ruleEditor.inputValue(), "source → outcome / left_right\n");
+  await page.locator("#example").click();
+
   const mobile = await browser.newPage({viewport: {width: 320, height: 844}, deviceScaleFactor: 1, isMobile: true, hasTouch: true});
   mobile.on("pageerror", error => errors.push(error.message));
   await mobile.goto(appURL);

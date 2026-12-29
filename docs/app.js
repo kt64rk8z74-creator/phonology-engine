@@ -18,7 +18,12 @@
   const formatNumber = n => n.toLocaleString();
   const form = value => value === "" ? "∅" : value;
   const getWords = value => splitLines(value).map(line => line.trim()).filter(Boolean);
-  const countRules = value => splitLines(value).filter(line => line.split(";", 1)[0].trim()).length;
+  const ruleTemplate = "source → outcome / left_right";
+  const ruleBody = line => line.split(";", 1)[0].trim();
+  const isRuleTemplate = line => ruleBody(line) === ruleTemplate;
+  const countRules = value => splitLines(value).filter(line => ruleBody(line) && !isRuleTemplate(line)).length;
+  // Preserve original line numbers when ignoring an unedited template.
+  const ruleTextForRun = value => splitLines(value).map(line => isRuleTemplate(line) ? "" : line).join("\n");
   const element = (tag, className, content) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -208,7 +213,7 @@
       if (sourceWords.length > maxWords) throw new RuleError("Use no more than " + formatNumber(maxWords) + " words per run.");
       if (sourceWords.some(word => Array.from(word).length > 256)) throw new RuleError("Source words may contain at most 256 Unicode characters.");
       if (rulesText.length > 15000 || classesText.length > 15000) throw new RuleError("Rules and classes must each be shorter than 15,000 characters.");
-      const candidate = Engine.fromText(rulesText, parseClasses(classesText));
+      const candidate = Engine.fromText(ruleTextForRun(rulesText), parseClasses(classesText));
       if (candidate.rules.length > maxRules) throw new RuleError("Use no more than " + maxRules + " rules per run.");
       if (candidate.rules.some(rule => [rule.source, rule.left, rule.right].some(pattern => pattern.length > 256))) {
         throw new RuleError("Each source or context pattern must be 256 characters or fewer.");
@@ -311,6 +316,24 @@
       lastEditor = input;
       el("picker-target").textContent = "Insert into " + inputNames[input.id] + ".";
     });
+  });
+  rulesInput.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || event.isComposing || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    const value = rulesInput.value, cursor = rulesInput.selectionEnd;
+    const start = cursor === 0 ? 0 : value.lastIndexOf("\n", cursor - 1) + 1;
+    const nextBreak = value.indexOf("\n", cursor);
+    const end = nextBreak === -1 ? value.length : nextBreak;
+    let templateStart;
+    if (!value.slice(start, end).trim()) {
+      rulesInput.setRangeText(ruleTemplate, start, end, "end");
+      templateStart = start;
+    } else {
+      rulesInput.setRangeText("\n" + ruleTemplate, end, end, "end");
+      templateStart = end + 1;
+    }
+    handleEdit();
+    rulesInput.setSelectionRange(templateStart, templateStart + "source".length);
   });
   // The palette is rendered in HTML so the complete inventory is always visible.
   document.querySelectorAll("[data-ipa-symbol]").forEach(button => {

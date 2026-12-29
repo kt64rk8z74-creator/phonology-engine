@@ -8,7 +8,7 @@
   <title>Phonology Engine</title>
   <link rel="stylesheet" href="styles.css?v=generator-1">
   <script defer src="engine.js?v=generator-1"></script>
-  <script defer src="app.js?v=generator-1"></script>
+  <script defer src="app.js?v=rule-entry-1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -145,7 +145,7 @@
         </div>
       </div>
       <div class="tool-content syntax" id="syntax-tool" hidden>
-        <p>Write a rule as <code>source → outcome / left_right</code>. The underscore marks the source position. Use braces for a named class, such as <code>{V}</code>. Rules run in order; omit the context for an unconditional change. Both &gt; and → are accepted; use ; for comments.</p>
+        <p>Write a rule as <code>source → outcome / left_right</code>. The underscore marks the source position. Use braces for a named class, such as <code>{V}</code>. Rules run in order; omit the context for an unconditional change. Both &gt; and → are accepted; use ; for comments. Enter inserts a new rule template; Shift+Enter inserts a plain line.</p>
         <dl>
           <dt><code>a → e</code></dt><dd>Unconditional: change every a to e.</dd>
           <dt><code>k → ʃ / _i</code></dt><dd>Conditional: change k before i.</dd>
@@ -211,7 +211,7 @@ CVCV</textarea>
             <button type="button" data-symbol="{V}" title="Vowel class">{V}</button>
           </div>
           <label class="visually-hidden" for="rules">Sound-change rules</label>
-          <textarea id="rules" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="p → b / {V}_{V}&#10;a → ∅ / _#"></textarea>
+          <textarea id="rules" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="source → outcome / left_right"></textarea>
           <div class="editor-footer">
             <span id="rule-count">0 rules</span>
             <button type="button" class="text-button" id="clear-rules">Clear</button>
