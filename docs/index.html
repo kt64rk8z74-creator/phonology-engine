@@ -6,9 +6,9 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="An open-source workbench for applying ordered phonological sound changes to word lists.">
   <title>Phonology Engine</title>
-  <link rel="stylesheet" href="styles.css?v=ipa-panel-2">
+  <link rel="stylesheet" href="styles.css?v=workbench-views-2">
   <script defer src="engine.js"></script>
-  <script defer src="app.js?v=ipa-panel-2"></script>
+  <script defer src="app.js?v=workbench-views-2"></script>
 </head>
 <body>
   <header class="topbar">
@@ -31,7 +31,7 @@
       </div>
       <div class="tool-content" id="ipa-tool" hidden>
         <p class="picker-heading" id="ipa-heading">choose a symbol from the international phonetic alphabet</p>
-        <p class="picker-help" id="picker-target">Insert into source lexicon.</p>
+        <p class="visually-hidden" id="picker-target">Insert into source lexicon.</p>
         <div id="ipa-picker" class="symbols ipa-picker" role="group" aria-labelledby="ipa-heading">
           <button type="button" data-ipa-symbol="a" aria-label="Insert IPA a">a</button>
           <button type="button" data-ipa-symbol="ɑ" aria-label="Insert IPA ɑ">ɑ</button>
@@ -164,7 +164,9 @@
           <nav class="views" aria-label="Workbench views">
             <button type="button" data-view="words" aria-pressed="true" aria-controls="words-view">Words</button>
             <button type="button" data-view="rules" aria-pressed="false" aria-controls="rules-view">Rules</button>
+            <button type="button" data-view="classes" aria-pressed="false" aria-controls="classes-view">Phoneme classes</button>
             <button type="button" data-view="results" aria-pressed="false" aria-controls="results-view">Results</button>
+            <button type="button" data-view="derivation" aria-pressed="false" aria-controls="derivation-view">Derivation</button>
           </nav>
           <button type="button" class="button primary" id="run" title="Apply rules (Ctrl or Command + Enter)">Apply rules</button>
         </div>
@@ -188,16 +190,14 @@
             <span id="rule-count">0 rules</span>
             <button type="button" class="text-button" id="clear-rules">Clear</button>
           </div>
-          <details class="optional" id="class-options">
-            <summary>Phoneme classes</summary>
-            <p>Define each class as a name followed by space-separated forms.</p>
-            <label class="visually-hidden" for="classes">Phoneme classes</label>
-            <textarea id="classes" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="V = a e i o u ɛ ɔ ə"></textarea>
-          </details>
+        </div>
+        <div id="classes-view" class="view" aria-label="Phoneme classes" hidden>
+          <label class="visually-hidden" for="classes">Phoneme classes</label>
+          <textarea id="classes" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="V = a e i o u ɛ ɔ ə"></textarea>
         </div>
         <div id="results-view" class="view result-panel" aria-label="Transformation results" hidden>
           <div class="results-heading">
-            <p id="summary" role="status" aria-live="polite">Apply rules to generate results.</p>
+            <p id="summary" role="status" aria-live="polite">No results</p>
             <div class="inline-actions">
               <button type="button" class="text-button" id="copy" disabled>Copy</button>
               <button type="button" class="text-button" id="export" disabled>Export CSV</button>
@@ -212,7 +212,7 @@
           </details>
           <div class="table-wrap">
             <table>
-              <thead><tr><th scope="col">Original</th><th scope="col">Result</th><th scope="col">Changes</th><th scope="col"><span class="visually-hidden">Trace</span></th></tr></thead>
+              <thead><tr><th scope="col">Original</th><th scope="col">Result</th><th scope="col">Changes</th><th scope="col">Trace</th></tr></thead>
               <tbody id="result-body"></tbody>
             </table>
             <div class="empty" id="empty" hidden>No matching word forms.</div>
@@ -221,14 +221,17 @@
             <span id="page-label">0 results</span>
             <div><button type="button" id="prev" class="button secondary small" disabled aria-label="Previous results page">‹</button><button type="button" id="next" class="button secondary small" disabled aria-label="Next results page">›</button></div>
           </div>
-          <details class="optional trace-panel" id="trace-options">
-            <summary>Derivation</summary>
-            <p id="trace-description">Choose a result to inspect each rule.</p>
-            <div id="trace" aria-live="polite"></div>
-          </details>
+        </div>
+        <div id="derivation-view" class="view" aria-label="Derivation" hidden>
+          <div class="trace-controls">
+            <label for="trace-word">Word</label>
+            <select id="trace-word" disabled><option value="">No results</option></select>
+            <span id="trace-stale" class="status" role="status" hidden>Outdated</span>
+          </div>
+          <div id="trace" aria-live="polite"></div>
         </div>
       </div>
-      <footer>Runs locally in your browser; your last draft is saved on this device. <a href="https://github.com/kt64rk8z74-creator/phonology-engine/blob/main/LICENSE">MIT license</a></footer>
+      <footer><a href="https://github.com/kt64rk8z74-creator/phonology-engine/blob/main/LICENSE">MIT license</a></footer>
     </section>
   </main>
 </body>

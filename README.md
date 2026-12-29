@@ -10,8 +10,8 @@ intermediate forms.
 No installation required. Open [docs/index.html](docs/index.html) from a local
 copy of the repository in a modern browser, or use the
 [public workbench](https://kt64rk8z74-creator.github.io/phonology-engine/).
-Choose Words, Rules, or Results to work in one view at a time. Open IPA symbols
-or Rule syntax above the editor for reference.
+Choose Words, Rules, Phoneme classes, Results, or Derivation to work in one view
+at a time. Open IPA symbols or Rule syntax above the editor for reference.
 
 The workbench supports:
 

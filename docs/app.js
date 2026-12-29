@@ -29,15 +29,16 @@
     el("error").textContent = message || "";
   };
 
-  const viewNames = ["words", "rules", "results"];
+  const viewNames = ["words", "rules", "classes", "results", "derivation"];
   const viewButtons = Array.from(document.querySelectorAll("[data-view]"));
   function showView(name) {
     activeView = name;
     viewNames.forEach(view => { el(view + "-view").hidden = view !== name; });
     viewButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === name)));
-    if (name === "words" || name === "rules") {
-      lastEditor = name === "words" ? wordsInput : rulesInput;
-      el("picker-target").textContent = "Insert into " + inputNames[lastEditor.id] + ".";
+    const editor = {words: wordsInput, rules: rulesInput, classes: classesInput}[name];
+    if (editor) {
+      lastEditor = editor;
+      el("picker-target").textContent = "Insert into " + inputNames[editor.id] + ".";
     }
   }
   viewButtons.forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
@@ -72,7 +73,8 @@
     saveDraft();
     showError("");
     if (!running && resultVersion !== version) {
-      el("summary").textContent = "Inputs changed. Apply rules to update results.";
+      el("summary").textContent = rows.length ? "Outdated" : "No results";
+      el("trace-stale").hidden = !rows.length;
       el("copy").disabled = true;
       el("export").disabled = true;
     }
@@ -106,7 +108,7 @@
       const result = element("td", "form final", form(row.result));
       const changes = element("td", "change-count", formatNumber(row.changes));
       const selectCell = element("td", "trace-cell");
-      const button = element("button", "trace-select", "›");
+      const button = element("button", "trace-select", "View");
       button.type = "button";
       button.setAttribute("aria-label", "Inspect derivation of " + form(row.original));
       button.setAttribute("aria-pressed", String(row.id === selected));
@@ -125,16 +127,30 @@
     el("next").disabled = start + pageSize >= filtered.length;
   }
 
+  function updateTraceChoices() {
+    const control = el("trace-word");
+    const options = document.createDocumentFragment();
+    if (!rows.length) {
+      const option = element("option", "", "No results");
+      option.value = "";
+      options.append(option);
+    }
+    for (const row of rows) {
+      const option = element("option", "", form(row.original) + " → " + form(row.result));
+      option.value = String(row.id);
+      options.append(option);
+    }
+    control.replaceChildren(options);
+    control.disabled = !rows.length;
+  }
+
   function renderTrace() {
     const container = el("trace");
     container.replaceChildren();
+    el("trace-word").value = selected === null ? "" : String(selected);
     const row = selected === null ? null : rows[selected];
-    if (!row || !engine) {
-      el("trace-description").textContent = "Choose a result to inspect each rule.";
-      return;
-    }
+    if (!row || !engine) return;
     const steps = engine.trace(row.original, {maxLength});
-    el("trace-description").textContent = formatNumber(row.changes) + " of " + formatNumber(steps.length) + " rules changed this form.";
     const start = element("div", "trace-start");
     start.append(element("span", "", "Original"), element("strong", "", form(row.original)));
     const list = element("ol", "trace-list");
@@ -156,10 +172,9 @@
     renderTable();
     renderTrace();
     if (focusTrace) {
-      el("trace-options").open = true;
-      const summary = el("trace-options").querySelector("summary");
-      summary.focus({preventScroll: true});
-      summary.scrollIntoView({block: "nearest", behavior: "auto"});
+      showView("derivation");
+      el("trace-word").focus({preventScroll: true});
+      el("workbench").scrollIntoView({block: "start", behavior: "auto"});
     }
   }
 
@@ -170,8 +185,8 @@
       return !q || row.original.normalize("NFC").toLowerCase().includes(q) || row.result.toLowerCase().includes(q);
     });
     if (reset) page = 0;
-    if (!filtered.some(row => row.id === selected)) {
-      selected = filtered.length ? filtered[0].id : null;
+    if (!rows.some(row => row.id === selected)) {
+      selected = rows.length ? rows[0].id : null;
       renderTrace();
     }
     renderTable();
@@ -198,7 +213,8 @@
       el("run").textContent = "Applying…";
       el("copy").disabled = true;
       el("export").disabled = true;
-      el("summary").textContent = "Applying rules…";
+      el("summary").textContent = rows.length ? "Outdated" : "";
+      el("trace-stale").hidden = !rows.length;
       const nextRows = [];
       // Yield between batches so large lexicons don't monopolize the interface.
       for (let i = 0; i < sourceWords.length; i++) {
@@ -207,30 +223,32 @@
         const result = steps.length ? steps[steps.length - 1].after : original.normalize("NFC");
         nextRows.push({id: i, original, result, changes: steps.filter(step => step.before !== step.after).length});
         if ((i + 1) % 50 === 0) {
-          el("summary").textContent = "Applying rules · " + formatNumber(i + 1) + " / " + formatNumber(sourceWords.length);
+          el("run").textContent = "Applying…";
           await new Promise(resolve => setTimeout(resolve, 0));
         }
       }
       engine = candidate;
       rows = nextRows;
       selected = null;
+      updateTraceChoices();
       resultVersion = thisVersion;
       const changed = rows.filter(row => row.original.normalize("NFC") !== row.result).length;
       el("summary").textContent = resultVersion === version
         ? formatNumber(rows.length) + " words · " + formatNumber(changed) + " changed · " + formatNumber(candidate.rules.length) + " rules"
-        : "Inputs changed during the run. Apply rules again.";
+        : "Outdated";
+      el("trace-stale").hidden = resultVersion === version;
       el("copy").disabled = resultVersion !== version;
       el("export").disabled = resultVersion !== version;
       filterResults();
       renderTrace();
       if (scrollResults) {
         showView("results");
-        el("trace-options").open = false;
         el("workbench").scrollIntoView({block: "start", behavior: "auto"});
       }
     } catch (error) {
       showError(error instanceof RuleError ? error.message : "Unable to apply rules: " + error.message);
-      el("summary").textContent = "Correct the input and apply rules again.";
+      el("summary").textContent = rows.length ? "Outdated" : "No results";
+      el("trace-stale").hidden = !rows.length;
       el("copy").disabled = true;
       el("export").disabled = true;
     } finally {
@@ -275,9 +293,7 @@
 
   const inputNames = {words: "source lexicon", rules: "sound-change rules", classes: "phoneme classes"};
   function insertSymbol(editor, symbol) {
-    const view = editor === wordsInput ? "words" : "rules";
-    if (activeView !== view) showView(view);
-    if (editor === classesInput) el("class-options").open = true;
+    if (activeView !== editor.id) showView(editor.id);
     editor.setRangeText(symbol, editor.selectionStart, editor.selectionEnd, "end");
     handleEdit(); editor.focus();
   }
@@ -312,6 +328,9 @@
       handleEdit();
     } catch (error) { showError(error.message); }
     finally { event.target.value = ""; }
+  });
+  el("trace-word").addEventListener("change", event => {
+    if (event.target.value !== "") selectWord(Number(event.target.value));
   });
   el("search").addEventListener("input", () => filterResults());
   el("changed-only").addEventListener("change", () => filterResults());
