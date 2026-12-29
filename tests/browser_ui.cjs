@@ -34,7 +34,7 @@ const assert = require("node:assert/strict");
   await page.locator("#ipa-toggle").click();
   assert.equal(await page.locator("#ipa-tool").isVisible(), true);
   assert.equal(await page.locator("#ipa-toggle").textContent(), "IPA symbols");
-  assert.equal(await page.locator("#ipa-heading").textContent(), "choose a symbol from the international phonetic alphabet");
+  assert.equal(await page.locator("#ipa-heading").textContent(), "Choose a symbol from the International Phonetic Alphabet");
   assert.equal((await page.locator(".intro p").textContent()).includes("one rule at a time"), false);
   const ipaButtons = await page.locator("#ipa-picker button").allTextContents();
   const chartSymbols = Array.from("pbtdʈɖcɟkɡqɢʔmɱnɳɲŋɴʙrʀⱱɾɽɸβfvθðszʃʒʂʐçʝxɣχʁħʕhɦɬɮʋɹɻjɰlɭʎʟʍwɥʜʢʡɕʑɺɧiyɨʉɯuɪʏʊeøɘɵɤoəɛœɜɞʌɔæɐaɶɑɒ");
