@@ -42,6 +42,14 @@ const assert = require("node:assert/strict");
   assert.equal(new Set(ipaButtons).size, ipaButtons.length);
   assert.deepEqual(ipaButtons.slice(0, 97).slice().sort(), chartSymbols.slice().sort());
   assert.equal(ipaButtons.slice(0, 97).join(""), "aɑɐɒæbʙβcçɕdɖðeəɘɛɜɞfɸɡɢɣɤhħɦʜɧiɨɪjɟʝklɬɭɮʟmɱɯɰnɲɳŋɴoøɵɔœɶpqrɹɻɾɽɺʀʁsʂʃtʈθuʉʊvʋⱱʌwʍxχyʏɥʎzʐʑʒʔʕʡʢ");
+  const ipaValues = await page.locator("#ipa-picker button").evaluateAll(buttons => buttons.map(button => ({
+    shown: button.textContent.replace(/^◌/, ""), inserted: button.dataset.ipaSymbol, font: getComputedStyle(button).fontFamily
+  })));
+  const editorFont = await page.locator("#words").evaluate(input => getComputedStyle(input).fontFamily);
+  for (const symbol of ipaValues) {
+    assert.equal(symbol.shown, symbol.inserted);
+    assert.equal(symbol.font, editorFont);
+  }
   await page.locator("#syntax-toggle").click();
   assert.equal(await page.locator("#ipa-tool").isVisible(), false);
   assert.match(await page.locator("#syntax-tool").innerText(), /Conditional: change k before i/);
@@ -119,6 +127,11 @@ const assert = require("node:assert/strict");
   await page.locator("#example").click();
   await page.locator("#words").fill("");
   await page.locator("#ipa-toggle").click();
+  await page.locator('[data-ipa-symbol="ʁ"]').click();
+  assert.equal(await page.locator("#words").inputValue(), "\u0281");
+  await page.locator('[data-ipa-symbol="ʀ"]').click();
+  assert.equal(await page.locator("#words").inputValue(), "\u0281\u0280");
+  await page.locator("#words").fill("");
   await page.locator("#ipa-picker button[aria-label='Insert IPA ə']").click();
   assert.equal(await page.locator("#words").inputValue(), "ə");
   await page.locator("#ipa-picker button[aria-label='Insert IPA ⱱ']").click();
@@ -131,6 +144,12 @@ const assert = require("node:assert/strict");
     assert.equal(await page.locator("#words").inputValue(), base + symbol);
   }
   await view("rules");
+  await page.locator("#rules").fill("");
+  const fricative = page.locator('[data-ipa-symbol="ʁ"]');
+  const ruleFont = await page.locator("#rules").evaluate(input => getComputedStyle(input).fontFamily);
+  assert.equal(await fricative.evaluate(button => getComputedStyle(button).fontFamily), ruleFont);
+  await fricative.click();
+  assert.equal(await page.locator("#rules").inputValue(), "\u0281");
   await page.locator("#rules").fill("");
   await page.locator('[data-symbol="{V}"]').click();
   await page.locator('[data-symbol="→"]').click();
