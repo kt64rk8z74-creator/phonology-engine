@@ -24,6 +24,7 @@ h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.6rem, 7v
 .tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 22px; border-top: 1px solid var(--border); padding: 16px 0; }
 .text-button { color: var(--accent); background: transparent; border: 0; padding: 4px 0; font-size: .87rem; font-weight: 500; white-space: nowrap; }
 .text-button:not(:disabled):hover { text-decoration: underline; }
+.tool-toggle { white-space: normal; text-align: left; max-width: 100%; }
 .tool-toggle::after { content: "+"; margin-left: 7px; color: var(--muted); }
 .tool-toggle[aria-expanded="true"]::after { content: "−"; }
 .example-button { margin-left: auto; }

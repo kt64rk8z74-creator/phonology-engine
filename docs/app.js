@@ -288,7 +288,37 @@
       el("picker-target").textContent = "Insert into " + inputNames[input.id] + ".";
     });
   });
-  const ipaSymbols = Array.from("ɑɛɪɔʊəæɐɜɒʌøœyɨɯɤɡɾʁʃʒŋθðçɣɲʔʰˈˌː").concat(["̃", "̥", "͡"]);
+  // IPA chart consonants (pulmonic and other pulmonic articulations), vowels,
+  // and existing modifiers. Group by the nearest Latin letter, not by IPA feature.
+  const ipaSymbols = Array.from([
+    "aɑɐɒæ",
+    "bʙβ",
+    "cçɕ",
+    "dɖð",
+    "eəɘɛɜɞ",
+    "fɸ",
+    "ɡɢɣɤ",
+    "hħɦɥʜɧ",
+    "iɨɪ",
+    "jɟʝ",
+    "k",
+    "lɬɭɮʟ",
+    "mɱɯɰ",
+    "nɲɳŋɴ",
+    "oøɵɔœɶ",
+    "p",
+    "q",
+    "rɹɻɾɽɺʀʁ",
+    "sʂʃ",
+    "tʈθ",
+    "uʉʊ",
+    "vʋⱱʌ",
+    "wʍ",
+    "xχ",
+    "yʏʎ",
+    "zʐʑʒ",
+    "ʔʕʡʢ"
+  ].join("")).concat(["ʰ", "ˈ", "ˌ", "ː", "̃", "̥", "͡"]);
   ipaSymbols.forEach(symbol => {
     const button = element("button", "", /^\p{Mark}$/u.test(symbol) ? "◌" + symbol : symbol);
     button.type = "button";
