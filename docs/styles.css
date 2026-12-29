@@ -55,6 +55,8 @@ h1 { font-family: var(--ipa-font); font-size: clamp(2.6rem, 7vw, 5.2rem); font-w
 .tool-toggle::after { content: "+"; margin-left: 7px; color: var(--muted); }
 .tool-toggle[aria-expanded="true"]::after { content: "−"; }
 .example-button { margin-left: auto; }
+.history-tools, .project-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+textarea[aria-invalid="true"] { border-color: var(--error-text); }
 .tool-content { background: var(--soft); border: 1px solid var(--border); border-radius: 6px; padding: 16px 20px; margin-bottom: 16px; }
 .tool-content p { font-size: .87rem; color: var(--muted); }
 .symbols { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -100,7 +102,7 @@ textarea::placeholder, input::placeholder { color: var(--muted); opacity: 1; }
 .library-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--border); }
 .library-item-name { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
 .library-item-actions { flex-shrink: 0; gap: 12px; }
-.inline-actions { display: flex; align-items: center; gap: 18px; }
+.inline-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; }
 .optional { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 16px; font-size: .9rem; }
 .optional summary { cursor: pointer; color: var(--accent); }
 .optional p { color: var(--muted); font-size: .85rem; margin: 10px 0; }

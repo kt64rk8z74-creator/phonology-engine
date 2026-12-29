@@ -20,8 +20,9 @@ The workbench supports:
 - Single-line word forms pasted or imported from a UTF-8 text file.
 - Random word generation from phoneme classes and phonotactic patterns (e.g. `CV` or `{C}{V}{C}`).
 - Ordered sound-change rules and named phoneme classes (e.g. `V = a e i o u`).
-- IPA symbol insertion, searchable results, and a step-by-step derivation.
-- Copying transformed forms and exporting a UTF-8 CSV file.
+- IPA symbol insertion, line-specific rule validation, searchable results, and a step-by-step derivation.
+- Copying transformed forms and exporting UTF-8 CSV or one-form-per-line TXT files.
+- Undo/redo of draft edits during the current session and full project JSON import/export.
 - A responsive layout, light and dark modes, and local draft recovery on the same device.
 - A local library of named phoneme inventories and rule sets, with UTF-8 text import and download for sharing.
 
@@ -38,6 +39,14 @@ the corresponding editor; it does not change other inputs. Use Download .txt to
 save a plain UTF-8 file, and Import .txt to add a shared file to the selected
 category. Library entries are stored in this browser only. Download copies to
 back them up before clearing browser data or moving to another device.
+
+Use Undo and Redo to restore recent draft changes, including editor clears,
+library loads, project imports, and word-list replacements. Undo history is
+session-local. The Project tool exports/imports the active word list, rules,
+inventories, and generation settings as a versioned JSON file. Named library
+items are separate; download them individually if you want to share them.
+Use Validate rules to check rules and classes without running a word list.
+Invalid rules or classes select the first offending line.
 
 All transformations run locally in your browser. No word list is transmitted
 to an external server. The browser version is tested against the Python reference

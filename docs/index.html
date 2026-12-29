@@ -16,9 +16,9 @@
       document.documentElement.dataset.theme = theme;
     }());
   </script>
-  <link rel="stylesheet" href="styles.css?v=charis-1">
-  <script defer src="engine.js?v=generator-1"></script>
-  <script defer src="app.js?v=theme-1"></script>
+  <link rel="stylesheet" href="styles.css?v=project-tools-1">
+  <script defer src="engine.js?v=validation-1"></script>
+  <script defer src="app.js?v=project-tools-1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -35,10 +35,20 @@
       <a class="start-link" href="#workbench">Open workbench <span aria-hidden="true">↓</span></a>
     </div>
     <section class="workspace" id="workbench" aria-label="Sound-change workbench">
-      <div class="tools" aria-label="Reference tools">
+      <div class="tools" aria-label="Workbench tools">
         <button type="button" class="text-button tool-toggle" id="ipa-toggle" aria-controls="ipa-tool" aria-expanded="false">IPA symbols</button>
         <button type="button" class="text-button tool-toggle" id="syntax-toggle" aria-controls="syntax-tool" aria-expanded="false">Rule syntax</button>
+        <button type="button" class="text-button tool-toggle" id="project-toggle" aria-controls="project-tool" aria-expanded="false">Project</button>
+        <div class="history-tools" aria-label="Edit history">
+          <button type="button" class="text-button" id="undo" title="Undo (Ctrl or Command + Z)" disabled>Undo</button>
+          <button type="button" class="text-button" id="redo" title="Redo (Ctrl or Command + Shift + Z)" disabled>Redo</button>
+        </div>
         <button type="button" class="text-button example-button" id="example">Load example</button>
+      </div>
+      <div class="tool-content project-actions" id="project-tool" hidden>
+        <button type="button" class="button secondary" id="project-import">Import project</button>
+        <button type="button" class="button secondary" id="project-export">Export project</button>
+        <input type="file" id="project-file" accept=".json,application/json" hidden>
       </div>
       <div class="tool-content" id="ipa-tool" hidden>
         <p class="picker-heading" id="ipa-heading">Choose a symbol from the International Phonetic Alphabet</p>
@@ -226,7 +236,11 @@ CVCV</textarea>
           <textarea id="rules" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="source → outcome / left_right"></textarea>
           <div class="editor-footer">
             <span id="rule-count">0 rules</span>
-            <button type="button" class="text-button" id="clear-rules">Clear</button>
+            <div class="inline-actions">
+              <span id="rule-validation" class="status" role="status" aria-live="polite" hidden></span>
+              <button type="button" class="text-button" id="validate-rules">Validate rules</button>
+              <button type="button" class="text-button" id="clear-rules">Clear</button>
+            </div>
           </div>
         </div>
         <div id="classes-view" class="view" aria-label="Phoneme classes" hidden>
@@ -262,6 +276,7 @@ CVCV</textarea>
             <div class="inline-actions">
               <button type="button" class="text-button" id="copy" disabled>Copy</button>
               <button type="button" class="text-button" id="export" disabled>Export CSV</button>
+              <button type="button" class="text-button" id="export-txt" disabled>Export .txt</button>
             </div>
           </div>
           <details class="optional filters" id="filter-options">

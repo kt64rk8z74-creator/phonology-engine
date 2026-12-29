@@ -72,7 +72,9 @@
       const members = line.slice(pos + 1).trim();
       if (!/^[A-Za-z][A-Za-z0-9]*$/.test(name)) throw new RuleError("Classes line " + (index + 1) + ": invalid class name");
       if (Object.hasOwn(classes, name)) throw new RuleError("Classes line " + (index + 1) + ": duplicate class " + name);
-      classes[name] = members ? members.split(/\s+/u) : [];
+      const values = members ? members.split(/\s+/u) : [];
+      if (!values.length || values.includes("∅")) throw new RuleError("Classes line " + (index + 1) + ": Class " + name + " requires nonempty members");
+      classes[name] = values;
     });
     validateClasses(classes);
     return classes;

@@ -54,6 +54,10 @@
   let running = false, version = 0, resultVersion = -1;
   let lastEditor = wordsInput;
   let activeView = "words";
+  const undoStack = [], redoStack = [];
+  const draftFields = {words: wordsInput, rules: rulesInput, classes: classesInput, patterns: patternsInput, generationCount};
+  let historyCurrent = null, historyGroup = null;
+  const historyLimit = 50, historyBudget = 8 * 1024 * 1024;
   const formatNumber = n => n.toLocaleString();
   const form = value => value === "" ? "∅" : value;
   const getWords = value => splitLines(value).map(line => line.trim()).filter(Boolean);
@@ -78,6 +82,7 @@
   const viewButtons = Array.from(document.querySelectorAll("[data-view]"));
   function showView(name) {
     const previous = activeView;
+    if (name !== previous) historyGroup = null;
     activeView = name;
     viewNames.forEach(view => { el(view + "-view").hidden = view !== name; });
     viewButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === name)));
@@ -97,7 +102,7 @@
   }
   viewButtons.forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
 
-  const tools = ["ipa", "syntax"];
+  const tools = ["ipa", "syntax", "project"];
   tools.forEach(name => {
     el(name + "-toggle").addEventListener("click", () => {
       const open = el(name + "-tool").hidden;
@@ -115,45 +120,199 @@
     el("rule-count").textContent = formatNumber(rules) + (rules === 1 ? " rule" : " rules");
   }
 
-  function saveDraft() {
-    try { localStorage.setItem(storageKey, JSON.stringify({
-      words: wordsInput.value, rules: rulesInput.value, classes: classesInput.value,
-      patterns: patternsInput.value, generationCount: generationCount.value
-    })); } catch (_) { /* Browser storage may be disabled. */ }
+  function captureDraft() {
+    return Object.fromEntries(Object.entries(draftFields).map(([key, input]) => [key, input.value]));
   }
 
-  function handleEdit() {
+  function updateHistoryButtons() {
+    el("undo").disabled = undoStack.length === 0;
+    el("redo").disabled = redoStack.length === 0;
+  }
+
+  function pushHistory(stack, draft) {
+    stack.push(draft);
+    let size = stack.reduce((total, item) =>
+      total + Object.values(item).reduce((n, value) => n + value.length, 0), 0);
+    while (stack.length > 1 && (stack.length > historyLimit || size > historyBudget)) {
+      const removed = stack.shift();
+      size -= Object.values(removed).reduce((total, value) => total + value.length, 0);
+    }
+  }
+
+  function recordDraftChange(event) {
+    const next = captureDraft();
+    if (historyCurrent && Object.keys(draftFields).every(key => historyCurrent[key] === next[key])) return;
+    const type = event && event.type === "input" ? event.inputType : "";
+    const groupable = ["insertText", "insertCompositionText", "deleteContentBackward", "deleteContentForward"].includes(type);
+    const now = Date.now();
+    const sameGroup = groupable && historyGroup && historyGroup.target === event.target &&
+      historyGroup.type === type && now - historyGroup.time < 700;
+    if (historyCurrent && !sameGroup) pushHistory(undoStack, historyCurrent);
+    redoStack.length = 0;
+    historyCurrent = next;
+    historyGroup = groupable ? {target: event.target, type, time: now} : null;
+    updateHistoryButtons();
+  }
+
+  function assignDraft(draft) {
+    for (const [key, input] of Object.entries(draftFields)) {
+      if (typeof draft[key] === "string") input.value = draft[key];
+    }
+  }
+
+  function restoreHistory(from, to) {
+    if (!from.length) return;
+    pushHistory(to, captureDraft());
+    assignDraft(from.pop());
+    historyCurrent = captureDraft();
+    historyGroup = null;
+    updateHistoryButtons();
+    el("generated-panel").hidden = true;
+    markDraftEdited();
+  }
+
+  function saveDraft() {
+    try { localStorage.setItem(storageKey, JSON.stringify(captureDraft())); }
+    catch (_) { /* Browser storage may be disabled. */ }
+  }
+
+  function handleEdit(event) {
+    recordDraftChange(event);
+    markDraftEdited();
+  }
+
+  function markDraftEdited() {
     version++;
     updateCounts();
     saveDraft();
+    clearValidation();
     showError("");
     if (!running && resultVersion !== version) {
       el("summary").textContent = rows.length ? "Outdated" : "No results";
       el("trace-stale").hidden = !rows.length;
       el("copy").disabled = true;
       el("export").disabled = true;
+      el("export-txt").disabled = true;
     }
   }
 
   function setDraft(draft) {
-    wordsInput.value = draft.words;
-    rulesInput.value = draft.rules;
-    classesInput.value = draft.classes;
+    assignDraft(draft);
     handleEdit();
   }
+  el("undo").addEventListener("click", () => restoreHistory(undoStack, redoStack));
+  el("redo").addEventListener("click", () => restoreHistory(redoStack, undoStack));
 
   function loadDraft() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
       if (saved && ["words", "rules", "classes"].every(key => typeof saved[key] === "string")) {
-        if (typeof saved.patterns === "string") patternsInput.value = saved.patterns;
-        if (typeof saved.generationCount === "string") generationCount.value = saved.generationCount;
         setDraft(saved);
         return;
       }
     } catch (_) { /* Use the example if storage is unavailable. */ }
     setDraft(example);
   }
+
+  function downloadText(filename, text, mime = "text/plain;charset=utf-8") {
+    const url = URL.createObjectURL(new Blob([text], {type: mime}));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  const projectFormat = "phonology-engine-project";
+  el("project-export").addEventListener("click", () => {
+    const file = {format: projectFormat, version: 1, ...captureDraft()};
+    downloadText("phonology-project.json", JSON.stringify(file, null, 2) + "\n", "application/json;charset=utf-8");
+  });
+  el("project-import").addEventListener("click", () => el("project-file").click());
+  el("project-file").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+      if (file.size > 12 * 1024 * 1024) throw new Error("Choose a project file smaller than 12 MB.");
+      let project;
+      try { project = JSON.parse((await file.text()).replace(/^\uFEFF/, "")); }
+      catch (_) { throw new Error("This is not a valid project JSON file."); }
+      if (!project || project.format !== projectFormat || project.version !== 1 ||
+          !Object.keys(draftFields).every(key => typeof project[key] === "string")) {
+        throw new Error("Unsupported or incomplete Phonology Engine project.");
+      }
+      if (project.words.length > 2 * 1024 * 1024 ||
+          ["rules", "classes", "patterns"].some(key => project[key].length > 15000) ||
+          project.generationCount.length > 12) {
+        throw new Error("The project exceeds the editor size limits.");
+      }
+      if (!window.confirm("Replace the current project with this file?")) return;
+      setDraft(project);
+      el("generated-panel").hidden = true;
+      showView("words");
+    } catch (error) { showError(error.message); }
+    finally { event.target.value = ""; }
+  });
+
+  function clearValidation() {
+    for (const input of [rulesInput, classesInput]) {
+      input.removeAttribute("aria-invalid");
+      input.removeAttribute("aria-describedby");
+    }
+    el("rule-validation").hidden = true;
+    el("rule-validation").textContent = "";
+  }
+
+  function highlightInvalidLine(error) {
+    const match = /^(Rule|Classes) line (\d+):/u.exec(error.message);
+    if (!match) return;
+    const input = match[1] === "Rule" ? rulesInput : classesInput;
+    const number = Number(match[2]);
+    let start = 0, line = 1, end = input.value.length;
+    for (const separator of input.value.matchAll(/\r\n|[\n\r\v\f\u001c-\u001e\u0085\u2028\u2029]/gu)) {
+      if (line === number) { end = separator.index; break; }
+      start = separator.index + separator[0].length;
+      line++;
+    }
+    showView(input === rulesInput ? "rules" : "classes");
+    input.setAttribute("aria-invalid", "true");
+    input.setAttribute("aria-describedby", "error");
+    input.focus();
+    input.setSelectionRange(start, end);
+    input.scrollIntoView({block: "nearest"});
+  }
+
+  function compileRules(rulesText, classesText) {
+    if (rulesText.length > 15000 || classesText.length > 15000) {
+      throw new RuleError("Rules and classes must each be shorter than 15,000 characters.");
+    }
+    const lineNumbers = splitLines(rulesText).map((line, index) =>
+      ruleBody(line) && !isRuleTemplate(line) ? index + 1 : null).filter(number => number !== null);
+    if (lineNumbers.length > maxRules) throw new RuleError("Rule line " + lineNumbers[maxRules] + ": use no more than " + maxRules + " rules per run.");
+    const candidate = Engine.fromText(ruleTextForRun(rulesText), parseClasses(classesText));
+    candidate.rules.forEach((rule, index) => {
+      if ([rule.source, rule.left, rule.right].some(pattern => pattern.length > 256)) {
+        throw new RuleError("Rule line " + lineNumbers[index] + ": each source or context pattern must be 256 characters or fewer.");
+      }
+    });
+    return candidate;
+  }
+
+  function validateCurrentRules() {
+    clearValidation();
+    showError("");
+    try {
+      const candidate = compileRules(rulesInput.value, classesInput.value);
+      el("rule-validation").textContent = candidate.rules.length ? "Valid" : "No rules";
+      el("rule-validation").hidden = false;
+    } catch (error) {
+      showError(error.message);
+      highlightInvalidLine(error);
+    }
+  }
+  el("validate-rules").addEventListener("click", validateCurrentRules);
 
   function readLibrary() {
     const raw = localStorage.getItem(libraryKey);
@@ -397,6 +556,7 @@
 
   async function run({scrollResults = false} = {}) {
     if (running) return;
+    clearValidation();
     showError("");
     const sourceWords = getWords(wordsInput.value);
     const rulesText = rulesInput.value, classesText = classesInput.value;
@@ -405,17 +565,13 @@
       if (!sourceWords.length) throw new RuleError("Enter at least one source word.");
       if (sourceWords.length > maxWords) throw new RuleError("Use no more than " + formatNumber(maxWords) + " words per run.");
       if (sourceWords.some(word => Array.from(word).length > 256)) throw new RuleError("Source words may contain at most 256 Unicode characters.");
-      if (rulesText.length > 15000 || classesText.length > 15000) throw new RuleError("Rules and classes must each be shorter than 15,000 characters.");
-      const candidate = Engine.fromText(ruleTextForRun(rulesText), parseClasses(classesText));
-      if (candidate.rules.length > maxRules) throw new RuleError("Use no more than " + maxRules + " rules per run.");
-      if (candidate.rules.some(rule => [rule.source, rule.left, rule.right].some(pattern => pattern.length > 256))) {
-        throw new RuleError("Each source or context pattern must be 256 characters or fewer.");
-      }
+      const candidate = compileRules(rulesText, classesText);
       running = true;
       el("run").disabled = true;
       el("run").textContent = "Applying…";
       el("copy").disabled = true;
       el("export").disabled = true;
+      el("export-txt").disabled = true;
       el("summary").textContent = rows.length ? "Outdated" : "";
       el("trace-stale").hidden = !rows.length;
       const nextRows = [];
@@ -442,6 +598,7 @@
       el("trace-stale").hidden = resultVersion === version;
       el("copy").disabled = resultVersion !== version;
       el("export").disabled = resultVersion !== version;
+      el("export-txt").disabled = resultVersion !== version;
       filterResults();
       renderTrace();
       if (scrollResults) {
@@ -450,10 +607,12 @@
       }
     } catch (error) {
       showError(error instanceof RuleError ? error.message : "Unable to apply rules: " + error.message);
+      highlightInvalidLine(error);
       el("summary").textContent = rows.length ? "Outdated" : "No results";
       el("trace-stale").hidden = !rows.length;
       el("copy").disabled = true;
       el("export").disabled = true;
+      el("export-txt").disabled = true;
     } finally {
       running = false;
       el("run").disabled = false;
@@ -478,6 +637,10 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function exportTXT() {
+    downloadText("phonology-results.txt", rows.map(row => row.result).join("\n") + "\n");
+  }
+
   async function copyResults() {
     const text = rows.map(row => row.result).join("\n");
     let copied = false;
@@ -499,12 +662,19 @@
     const view = editor === patternsInput ? "generate" : editor.id;
     if (activeView !== view) showView(view);
     editor.setRangeText(symbol, editor.selectionStart, editor.selectionEnd, "end");
-    if (editor === patternsInput) { saveDraft(); showError(""); }
+    if (editor === patternsInput) { recordDraftChange(); saveDraft(); showError(""); }
     else handleEdit();
     editor.focus();
   }
   [wordsInput, rulesInput, classesInput, patternsInput].forEach(input => {
-    input.addEventListener("input", input === patternsInput ? () => { saveDraft(); showError(""); } : handleEdit);
+    input.addEventListener("input", input === patternsInput ? event => { recordDraftChange(event); saveDraft(); showError(""); } : handleEdit);
+    input.addEventListener("blur", () => { historyGroup = null; });
+    input.addEventListener("beforeinput", event => {
+      if (!event.cancelable || !["historyUndo", "historyRedo"].includes(event.inputType)) return;
+      event.preventDefault();
+      if (event.inputType === "historyUndo") restoreHistory(undoStack, redoStack);
+      else restoreHistory(redoStack, undoStack);
+    });
     input.addEventListener("focus", () => {
       lastEditor = input;
       el("picker-target").textContent = "Insert into " + inputNames[input.id] + ".";
@@ -534,7 +704,8 @@
   });
   el("clear-words").addEventListener("click", () => { wordsInput.value = ""; handleEdit(); wordsInput.focus(); });
   el("clear-rules").addEventListener("click", () => { rulesInput.value = ""; handleEdit(); rulesInput.focus(); });
-  generationCount.addEventListener("input", () => { saveDraft(); showError(""); });
+  generationCount.addEventListener("input", event => { recordDraftChange(event); saveDraft(); showError(""); });
+  generationCount.addEventListener("blur", () => { historyGroup = null; });
   el("generate-words").addEventListener("click", generate);
   el("use-generated").addEventListener("click", () => {
     wordsInput.value = el("generated-words").value;
@@ -563,6 +734,17 @@
   el("run").addEventListener("click", () => run({scrollResults: true}));
   el("import-button").addEventListener("click", () => el("import-file").click());
   document.addEventListener("keydown", event => {
+    const shortcut = (event.ctrlKey || event.metaKey) && !event.altKey && !event.isComposing;
+    const key = event.key.toLowerCase();
+    if (shortcut && (key === "z" || key === "y")) {
+      const target = event.target;
+      if (target instanceof Element && (target.matches("input, textarea, select, [contenteditable]")) &&
+          !Object.values(draftFields).includes(target)) return;
+      event.preventDefault();
+      if (key === "y" || event.shiftKey) restoreHistory(redoStack, undoStack);
+      else restoreHistory(undoStack, redoStack);
+      return;
+    }
     if (activeView !== "library" && (event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
       if (activeView === "generate") generate();
@@ -593,6 +775,7 @@
   });
   el("copy").addEventListener("click", copyResults);
   el("export").addEventListener("click", exportCSV);
+  el("export-txt").addEventListener("click", exportTXT);
 
   showView("words");
   loadDraft();
