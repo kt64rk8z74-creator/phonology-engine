@@ -125,6 +125,11 @@ const assert = require("node:assert/strict");
   assert.equal(await page.locator("#words").inputValue(), "əⱱ");
   await page.locator("#ipa-picker button[aria-label='Insert IPA ʱ']").click();
   assert.equal(await page.locator("#words").inputValue(), "əⱱʱ");
+  for (const [symbol, base] of [["\u0306", "a"], ["ˑ", "a"], ["\u0325", "n"], ["\u032c", "s"], ["\u0329", "n"]]) {
+    await page.locator("#words").fill(base);
+    await page.locator('[data-ipa-symbol="' + symbol + '"]').click();
+    assert.equal(await page.locator("#words").inputValue(), base + symbol);
+  }
   await view("rules");
   await page.locator("#rules").fill("");
   await page.locator('[data-symbol="{V}"]').click();
@@ -183,7 +188,7 @@ const assert = require("node:assert/strict");
   assert.equal(await mobile.locator("#result-body tr").count(), 10);
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
   await mobile.locator("#ipa-toggle").click();
-  assert.equal(await mobile.locator("#ipa-picker button").count(), 105);
+  assert.equal(await mobile.locator("#ipa-picker button").count(), 109);
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
   await mobile.locator("#syntax-toggle").click();
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
