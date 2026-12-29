@@ -61,7 +61,7 @@ const assert = require("node:assert/strict");
   assert.equal(await page.locator("#ipa-tool").isVisible(), false);
   assert.equal(await page.locator("#syntax-tool").isVisible(), false);
   if (process.env.PHONOLOGY_SCREENSHOTS) await page.screenshot({path: "phonology-desktop.png", fullPage: true});
-  await page.locator(".start-link").click();
+  assert.equal(await page.locator(".start-link").count(), 0);
   await page.locator("#ipa-toggle").click();
   assert.equal(await page.locator("#ipa-tool").isVisible(), true);
   assert.equal(await page.locator("#ipa-toggle").textContent(), "IPA symbols");

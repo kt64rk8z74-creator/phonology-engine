@@ -46,7 +46,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 h1, p { margin: 0; }
 h1 { font-family: var(--ipa-font); font-size: clamp(2.6rem, 7vw, 5.2rem); font-weight: 400; letter-spacing: -.045em; line-height: 1.08; }
 .intro p { color: var(--muted); max-width: 31em; margin-top: 20px; font-size: clamp(1rem, 2.2vw, 1.2rem); }
-.start-link { display: inline-flex; align-items: center; gap: 15px; margin-top: 30px; text-decoration: none; color: var(--accent); font-size: .95rem; border-bottom: 1px solid var(--accent); padding-bottom: 3px; }
 .workspace { max-width: 1000px; margin: 0 auto; padding: 28px 32px 36px; scroll-margin-top: 16px; }
 .tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 22px; border-top: 1px solid var(--border); padding: 16px 0; }
 .text-button { color: var(--accent); background: transparent; border: 0; padding: 4px 0; font-size: .87rem; font-weight: 500; white-space: nowrap; }
