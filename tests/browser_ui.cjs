@@ -24,6 +24,7 @@ const assert = require("node:assert/strict");
   assert.equal(await page.locator("#classes-view").isVisible(), false);
   assert.equal(await page.locator("#generate-view").isVisible(), false);
   assert.equal(await page.locator("#derivation-view").isVisible(), false);
+  assert.equal(await page.locator("#library-view").isVisible(), false);
   assert.equal(await page.locator("[data-view=classes]").isVisible(), true);
   assert.equal(await page.locator("[data-view=derivation]").isVisible(), true);
   assert.equal((await page.locator("footer").innerText()).trim(), "MIT license");
@@ -213,6 +214,62 @@ const assert = require("node:assert/strict");
   assert.equal(await ruleEditor.inputValue(), "source → outcome / left_right\n");
   await page.locator("#example").click();
 
+  // Named inventories and rules persist independently of the current draft.
+  const inventoryText = "V = a ɛ i\nC = p t ʁ";
+  const rulesText = "a → ɛ / _#\nʁ → r";
+  await view("classes");
+  await page.locator("#classes").fill(inventoryText);
+  await view("library");
+  assert.equal(await page.locator("#run").isVisible(), false);
+  assert.equal(await page.locator("#library-type").inputValue(), "inventories");
+  await page.locator("#library-name").fill("Test inventory");
+  await page.locator("#library-save").click();
+  assert.equal(await page.locator("#library-list li").count(), 1);
+  assert.equal(await page.locator("#library-status").innerText(), "Saved Test inventory.");
+  const [inventoryDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", {name: "Download .txt Test inventory", exact: true}).click()
+  ]);
+  assert.equal(inventoryDownload.suggestedFilename(), "Test inventory.txt");
+  const fs = require("node:fs/promises");
+  assert.equal(await fs.readFile(await inventoryDownload.path(), "utf8"), inventoryText);
+  await view("rules");
+  await page.locator("#rules").fill(rulesText);
+  await view("library");
+  assert.equal(await page.locator("#library-type").inputValue(), "rules");
+  assert.equal(await page.locator("#library-list li").count(), 0);
+  await page.locator("#library-name").fill("Test rules");
+  await page.locator("#library-save").click();
+  await page.locator("#library-file").setInputFiles({
+    name: "Shared rules.txt", mimeType: "text/plain", buffer: Buffer.from("k → ɡ / {V}_{V}")
+  });
+  await page.waitForFunction(() => document.querySelector("#library-list").textContent.includes("Shared rules"));
+  assert.equal(await page.locator("#library-list li").count(), 2);
+  await page.reload();
+  await page.waitForSelector("#result-body tr", {state: "attached"});
+  await view("library");
+  await page.locator("#library-type").selectOption("rules");
+  assert.equal(await page.locator("#library-list li").count(), 2);
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", {name: "Load Shared rules", exact: true}).click();
+  assert.equal(await page.locator("#rules-view").isVisible(), true);
+  assert.equal(await page.locator("#rules").inputValue(), "k → ɡ / {V}_{V}");
+  assert.equal(await page.locator("#classes").inputValue(), inventoryText);
+  await view("library");
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", {name: "Delete Shared rules", exact: true}).click();
+  assert.equal(await page.locator("#library-list li").count(), 1);
+  await page.locator("#library-type").selectOption("inventories");
+  assert.equal(await page.locator("#library-list li").count(), 1);
+  await view("classes");
+  await page.locator("#classes").fill("V = u");
+  await view("library");
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", {name: "Load Test inventory", exact: true}).click();
+  assert.equal(await page.locator("#classes").inputValue(), inventoryText);
+  assert.equal(await page.locator("#rules").inputValue(), "k → ɡ / {V}_{V}");
+  await page.locator("#example").click();
+
   const mobile = await browser.newPage({viewport: {width: 320, height: 844}, deviceScaleFactor: 1, isMobile: true, hasTouch: true});
   mobile.on("pageerror", error => errors.push(error.message));
   await mobile.goto(appURL);
@@ -223,6 +280,13 @@ const assert = require("node:assert/strict");
   assert.equal(await mobile.locator("#generate-view").isVisible(), true);
   await mobile.locator("#generate-words").click();
   assert.equal(await mobile.locator("#generated-panel").isVisible(), true);
+  assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+  await mobile.locator("[data-view=library]").click();
+  assert.equal(await mobile.locator("#library-view").isVisible(), true);
+  assert.equal(await mobile.locator("#run").isVisible(), false);
+  await mobile.locator("#library-name").fill("Mobile inventory");
+  await mobile.locator("#library-save").click();
+  assert.equal(await mobile.locator("#library-list li").count(), 1);
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
   await mobile.locator("[data-view=classes]").click();
   assert.equal(await mobile.locator("#classes-view").isVisible(), true);

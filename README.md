@@ -10,7 +10,7 @@ intermediate forms.
 No installation required. Open [docs/index.html](docs/index.html) from a local
 copy of the repository in a modern browser, or use the
 [public workbench](https://kt64rk8z74-creator.github.io/phonology-engine/).
-Choose Words, Generate, Rules, Phoneme classes, Results, or Derivation to work in one view
+Choose Words, Generate, Rules, Phoneme classes, Results, Derivation, or Library to work in one view
 at a time. Open IPA symbols or Rule syntax above the editor for reference.
 
 The workbench supports:
@@ -21,6 +21,7 @@ The workbench supports:
 - IPA symbol insertion, searchable results, and a step-by-step derivation.
 - Copying transformed forms and exporting a UTF-8 CSV file.
 - A responsive layout and local draft recovery on the same device.
+- A local library of named phoneme inventories and rule sets, with UTF-8 text import and download for sharing.
 
 In Generate, define the sound inventories under Phoneme classes, then enter one
 pattern per line. Single uppercase class names can be written directly, as in
@@ -28,6 +29,13 @@ pattern per line. Single uppercase class names can be written directly, as in
 pattern. The generator returns unique word forms, up to the requested count, and
 can replace the source word list. It generates possible forms rather than
 reconstructing historical ancestor forms.
+
+To save a reusable inventory or rule set, enter it in the corresponding editor,
+open Library, choose its type, name it, and select Save current. Load replaces
+the corresponding editor; it does not change other inputs. Use Download .txt to
+save a plain UTF-8 file, and Import .txt to add a shared file to the selected
+category. Library entries are stored in this browser only. Download copies to
+back them up before clearing browser data or moving to another device.
 
 All transformations run locally in your browser. No word list is transmitted
 to an external server. The browser version is tested against the Python reference

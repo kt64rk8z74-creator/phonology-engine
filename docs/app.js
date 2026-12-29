@@ -11,6 +11,11 @@
     classes: "V = a e i o u ɛ ɔ ə\nC = p t k b d ɡ m n s"
   };
   const storageKey = "phonology-engine-draft-v1";
+  const libraryKey = "phonology-engine-library-v1";
+  const libraryTypes = {
+    inventories: {editor: classesInput, view: "classes", label: "inventory", plural: "inventories"},
+    rules: {editor: rulesInput, view: "rules", label: "rule set", plural: "rule sets"}
+  };
   let engine = null, rows = [], filtered = [], selected = null, page = 0;
   let running = false, version = 0, resultVersion = -1;
   let lastEditor = wordsInput;
@@ -35,13 +40,21 @@
     el("error").textContent = message || "";
   };
 
-  const viewNames = ["words", "generate", "rules", "classes", "results", "derivation"];
+  const viewNames = ["words", "generate", "rules", "classes", "results", "derivation", "library"];
   const viewButtons = Array.from(document.querySelectorAll("[data-view]"));
   function showView(name) {
+    const previous = activeView;
     activeView = name;
     viewNames.forEach(view => { el(view + "-view").hidden = view !== name; });
     viewButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === name)));
-    el("run").hidden = name === "generate";
+    el("run").hidden = name === "generate" || name === "library";
+    if (name === "library") {
+      if (previous === "classes") el("library-type").value = "inventories";
+      if (previous === "rules") el("library-type").value = "rules";
+      showError("");
+      el("library-status").textContent = "";
+      renderLibrary();
+    }
     const editor = {words: wordsInput, rules: rulesInput, classes: classesInput, generate: patternsInput}[name];
     if (editor) {
       lastEditor = editor;
@@ -107,6 +120,152 @@
     } catch (_) { /* Use the example if storage is unavailable. */ }
     setDraft(example);
   }
+
+  function readLibrary() {
+    const raw = localStorage.getItem(libraryKey);
+    if (raw === null) return {inventories: [], rules: []};
+    const saved = JSON.parse(raw);
+    if (!saved || !Object.keys(libraryTypes).every(type => Array.isArray(saved[type]) &&
+        saved[type].every(item => item && typeof item.name === "string" && typeof item.text === "string"))) {
+      throw new Error("Invalid saved library data.");
+    }
+    return saved;
+  }
+
+  function renderLibrary() {
+    const type = el("library-type").value;
+    const kind = libraryTypes[type];
+    const list = el("library-list");
+    list.replaceChildren();
+    el("library-empty").textContent = "No saved " + kind.plural + ".";
+    el("library-empty").hidden = false;
+    let saved;
+    try { saved = readLibrary()[type]; }
+    catch (_) {
+      el("library-empty").hidden = true;
+      showError("Unable to read the local library. Check your browser storage settings.");
+      return;
+    }
+    for (const item of saved) {
+      const row = element("li", "library-row");
+      const name = element("span", "library-item-name", item.name);
+      const actions = element("div", "library-item-actions");
+      const button = (label, action) => {
+        const control = element("button", "text-button", label);
+        control.type = "button";
+        control.setAttribute("aria-label", label + " " + item.name);
+        control.addEventListener("click", action);
+        return control;
+      };
+      actions.append(
+        button("Load", () => {
+          if (kind.editor.value.trim() && kind.editor.value !== item.text &&
+              !window.confirm("Replace the current " + kind.label + " with " + item.name + "?")) return;
+          kind.editor.value = item.text;
+          handleEdit();
+          showView(kind.view);
+          kind.editor.focus();
+        }),
+        button("Download .txt", () => downloadLibraryItem(item)),
+        button("Delete", () => deleteLibraryItem(type, item.name))
+      );
+      row.append(name, actions);
+      list.append(row);
+    }
+    el("library-empty").hidden = saved.length !== 0;
+  }
+
+  function saveLibraryItem(type, name, content) {
+    name = name.trim();
+    showError("");
+    el("library-status").textContent = "";
+    if (!name || name.length > 100) {
+      showError("Enter a name of 1–100 characters.");
+      el("library-name").focus();
+      return;
+    }
+    if (!content.trim() || (type === "rules" && !countRules(content))) {
+      showError("There is no " + libraryTypes[type].label + " to save.");
+      return;
+    }
+    if (content.length > 15000) {
+      showError("Library items must be at most 15,000 characters.");
+      return;
+    }
+    try {
+      const saved = readLibrary();
+      const entries = saved[type];
+      const existing = entries.findIndex(item => item.name === name);
+      if (existing !== -1 && entries[existing].text !== content &&
+          !window.confirm("Replace the saved item " + name + "?")) return;
+      const item = {name, text: content};
+      if (existing === -1) entries.push(item);
+      else entries[existing] = item;
+      localStorage.setItem(libraryKey, JSON.stringify(saved));
+    } catch (_) {
+      showError("Unable to save. Browser storage may be full or disabled.");
+      return;
+    }
+    el("library-name").value = "";
+    el("library-status").textContent = "Saved " + name + ".";
+    renderLibrary();
+  }
+
+  function deleteLibraryItem(type, name) {
+    if (!window.confirm("Delete the saved item " + name + "?")) return;
+    showError("");
+    try {
+      const saved = readLibrary();
+      saved[type] = saved[type].filter(item => item.name !== name);
+      localStorage.setItem(libraryKey, JSON.stringify(saved));
+    } catch (_) {
+      showError("Unable to delete the item from browser storage.");
+      return;
+    }
+    el("library-status").textContent = "Deleted " + name + ".";
+    renderLibrary();
+  }
+
+  function downloadLibraryItem(item) {
+    const blob = new Blob([item.text], {type: "text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const filename = Array.from(item.name).map(char =>
+      char.codePointAt(0) < 32 || '<>:"/\\|?*'.includes(char) ? "_" : char).join("").replace(/[. ]+$/, "");
+    link.href = url;
+    link.download = (filename || "phonology") + ".txt";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  el("library-type").addEventListener("change", () => {
+    el("library-name").value = "";
+    el("library-status").textContent = "";
+    showError("");
+    renderLibrary();
+  });
+  el("library-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const type = el("library-type").value;
+    saveLibraryItem(type, el("library-name").value, libraryTypes[type].editor.value);
+  });
+  el("library-import").addEventListener("click", () => el("library-file").click());
+  el("library-file").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const type = el("library-type").value;
+    const name = el("library-name").value.trim() || file.name.replace(/\.txt$/i, "");
+    try {
+      if (file.size > 60000) throw new Error("Choose a text file no larger than 60 KB.");
+      saveLibraryItem(type, name, (await file.text()).replace(/^\uFEFF/, ""));
+    } catch (error) { showError(error.message); }
+    finally { event.target.value = ""; }
+  });
+  window.addEventListener("storage", event => {
+    if (activeView === "library" && (event.key === libraryKey || event.key === null)) renderLibrary();
+  });
 
   function renderTable() {
     const body = el("result-body");
@@ -370,7 +529,7 @@
   el("run").addEventListener("click", () => run({scrollResults: true}));
   el("import-button").addEventListener("click", () => el("import-file").click());
   document.addEventListener("keydown", event => {
-    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+    if (activeView !== "library" && (event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
       if (activeView === "generate") generate();
       else run({scrollResults: true});

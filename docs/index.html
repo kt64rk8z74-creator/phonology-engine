@@ -6,9 +6,9 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="An open-source workbench for applying ordered phonological sound changes to word lists.">
   <title>Phonology Engine</title>
-  <link rel="stylesheet" href="styles.css?v=ipa-font-1">
+  <link rel="stylesheet" href="styles.css?v=local-library-1">
   <script defer src="engine.js?v=generator-1"></script>
-  <script defer src="app.js?v=rule-entry-1"></script>
+  <script defer src="app.js?v=local-library-1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -166,6 +166,7 @@
             <button type="button" data-view="classes" aria-pressed="false" aria-controls="classes-view">Phoneme classes</button>
             <button type="button" data-view="results" aria-pressed="false" aria-controls="results-view">Results</button>
             <button type="button" data-view="derivation" aria-pressed="false" aria-controls="derivation-view">Derivation</button>
+            <button type="button" data-view="library" aria-pressed="false" aria-controls="library-view">Library</button>
           </nav>
           <button type="button" class="button primary" id="run" title="Apply rules (Ctrl or Command + Enter)">Apply rules</button>
         </div>
@@ -220,6 +221,29 @@ CVCV</textarea>
         <div id="classes-view" class="view" aria-label="Phoneme classes" hidden>
           <label class="visually-hidden" for="classes">Phoneme classes</label>
           <textarea id="classes" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="V = a e i o u ɛ ɔ ə"></textarea>
+        </div>
+        <div id="library-view" class="view" aria-label="Local library" hidden>
+          <form id="library-form" class="library-controls">
+            <div class="library-field">
+              <label class="field-label" for="library-type">Type</label>
+              <select id="library-type">
+                <option value="inventories">Phoneme inventories</option>
+                <option value="rules">Rule sets</option>
+              </select>
+            </div>
+            <div class="library-field library-name-field">
+              <label class="field-label" for="library-name">Name</label>
+              <input id="library-name" type="text" maxlength="100" autocomplete="off" placeholder="Name">
+            </div>
+            <div class="library-actions">
+              <button type="submit" class="button primary" id="library-save">Save current</button>
+              <button type="button" class="button secondary" id="library-import">Import .txt</button>
+              <input id="library-file" type="file" accept=".txt,text/plain" hidden>
+            </div>
+          </form>
+          <p id="library-status" class="status" role="status" aria-live="polite"></p>
+          <ul id="library-list" class="library-list" aria-label="Saved items"></ul>
+          <div id="library-empty" class="empty">No saved inventories.</div>
         </div>
         <div id="results-view" class="view result-panel" aria-label="Transformation results" hidden>
           <div class="results-heading">
