@@ -1,8 +1,9 @@
 (function () {
   "use strict";
-  const {Engine, RuleError, parseClasses, splitLines} = window.PhonologyEngine;
+  const {Engine, RuleError, parseClasses, splitLines, generateWords} = window.PhonologyEngine;
   const el = id => document.getElementById(id);
   const wordsInput = el("words"), rulesInput = el("rules"), classesInput = el("classes");
+  const patternsInput = el("patterns"), generationCount = el("generation-count");
   const pageSize = 40, maxWords = 5000, maxRules = 100, maxLength = 4096;
   const example = {
     words: "apa\nata\naka\npata\nkataka\nipa\noki\nɛta\npat\nkanta",
@@ -29,13 +30,14 @@
     el("error").textContent = message || "";
   };
 
-  const viewNames = ["words", "rules", "classes", "results", "derivation"];
+  const viewNames = ["words", "generate", "rules", "classes", "results", "derivation"];
   const viewButtons = Array.from(document.querySelectorAll("[data-view]"));
   function showView(name) {
     activeView = name;
     viewNames.forEach(view => { el(view + "-view").hidden = view !== name; });
     viewButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === name)));
-    const editor = {words: wordsInput, rules: rulesInput, classes: classesInput}[name];
+    el("run").hidden = name === "generate";
+    const editor = {words: wordsInput, rules: rulesInput, classes: classesInput, generate: patternsInput}[name];
     if (editor) {
       lastEditor = editor;
       el("picker-target").textContent = "Insert into " + inputNames[editor.id] + ".";
@@ -63,7 +65,8 @@
 
   function saveDraft() {
     try { localStorage.setItem(storageKey, JSON.stringify({
-      words: wordsInput.value, rules: rulesInput.value, classes: classesInput.value
+      words: wordsInput.value, rules: rulesInput.value, classes: classesInput.value,
+      patterns: patternsInput.value, generationCount: generationCount.value
     })); } catch (_) { /* Browser storage may be disabled. */ }
   }
 
@@ -91,6 +94,8 @@
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
       if (saved && ["words", "rules", "classes"].every(key => typeof saved[key] === "string")) {
+        if (typeof saved.patterns === "string") patternsInput.value = saved.patterns;
+        if (typeof saved.generationCount === "string") generationCount.value = saved.generationCount;
         setDraft(saved);
         return;
       }
@@ -291,14 +296,17 @@
     } else showError("Clipboard access was denied. You can export CSV instead.");
   }
 
-  const inputNames = {words: "source lexicon", rules: "sound-change rules", classes: "phoneme classes"};
+  const inputNames = {words: "source lexicon", rules: "sound-change rules", classes: "phoneme classes", patterns: "word patterns"};
   function insertSymbol(editor, symbol) {
-    if (activeView !== editor.id) showView(editor.id);
+    const view = editor === patternsInput ? "generate" : editor.id;
+    if (activeView !== view) showView(view);
     editor.setRangeText(symbol, editor.selectionStart, editor.selectionEnd, "end");
-    handleEdit(); editor.focus();
+    if (editor === patternsInput) { saveDraft(); showError(""); }
+    else handleEdit();
+    editor.focus();
   }
-  [wordsInput, rulesInput, classesInput].forEach(input => {
-    input.addEventListener("input", handleEdit);
+  [wordsInput, rulesInput, classesInput, patternsInput].forEach(input => {
+    input.addEventListener("input", input === patternsInput ? () => { saveDraft(); showError(""); } : handleEdit);
     input.addEventListener("focus", () => {
       lastEditor = input;
       el("picker-target").textContent = "Insert into " + inputNames[input.id] + ".";
@@ -310,11 +318,40 @@
   });
   el("clear-words").addEventListener("click", () => { wordsInput.value = ""; handleEdit(); wordsInput.focus(); });
   el("clear-rules").addEventListener("click", () => { rulesInput.value = ""; handleEdit(); rulesInput.focus(); });
+  generationCount.addEventListener("input", () => { saveDraft(); showError(""); });
+  el("generate-words").addEventListener("click", generate);
+  el("use-generated").addEventListener("click", () => {
+    wordsInput.value = el("generated-words").value;
+    handleEdit();
+    showView("words");
+    wordsInput.focus();
+  });
+  function generate() {
+    showError("");
+    try {
+      const count = Number(generationCount.value);
+      if (patternsInput.value.length > 15000 || classesInput.value.length > 15000) throw new RuleError("Patterns and classes must each be shorter than 15,000 characters.");
+      const words = generateWords(patternsInput.value, parseClasses(classesInput.value), count);
+      el("generated-words").value = words.join("\n");
+      el("generated-count").textContent = words.length === count
+        ? formatNumber(words.length) + " words"
+        : formatNumber(words.length) + " / " + formatNumber(count) + " words";
+      el("generated-panel").hidden = false;
+      el("use-generated").disabled = !words.length;
+      saveDraft();
+    } catch (error) {
+      showError(error instanceof RuleError ? error.message : "Unable to generate words: " + error.message);
+    }
+  }
   el("example").addEventListener("click", () => { if (!running) { setDraft(example); showView("words"); run(); } });
   el("run").addEventListener("click", () => run({scrollResults: true}));
   el("import-button").addEventListener("click", () => el("import-file").click());
   document.addEventListener("keydown", event => {
-    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { event.preventDefault(); run({scrollResults: true}); }
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      if (activeView === "generate") generate();
+      else run({scrollResults: true});
+    }
   });
   document.querySelectorAll("[data-symbol]").forEach(button => button.addEventListener("click", () => {
     insertSymbol(rulesInput, button.dataset.symbol);

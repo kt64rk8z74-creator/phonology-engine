@@ -1,6 +1,6 @@
 const {test} = require("node:test");
 const assert = require("node:assert/strict");
-const {Engine, RuleError, parseClasses, parseRule} = require("../docs/engine.js");
+const {Engine, RuleError, parseClasses, parseRule, generateWords} = require("../docs/engine.js");
 
 test("classes, ordered contextual changes and trace", () => {
   const engine = Engine.fromText("; voice stops\np → b / {V}_{V}\na > ∅ / _#", parseClasses("V = a e i o u"));
@@ -51,4 +51,21 @@ test("browser can limit pathological output expansion", () => {
   const engine = new Engine(Array(10).fill("a > aa"));
   assert.throws(() => engine.trace("a", {maxLength: 32}), /maximum word length/);
   assert.equal(engine.apply("a").length, 1024);
+});
+
+test("generator enumerates unique patterns and uses multi-character IPA segments", () => {
+  const groups = {C: ["p", "t͡ʃ"], V: ["a", "i"], Long: ["aː"]};
+  assert.deepEqual(new Set(generateWords("CV\n{C}{V}\n{Long}", groups, 20)), new Set(["pa", "pi", "t͡ʃa", "t͡ʃi", "aː"]));
+  assert.equal(generateWords("CV", groups, 3).length, 3);
+  assert.deepEqual(new Set(generateWords("ʃV", groups, 4)), new Set(["ʃa", "ʃi"]));
+  for (const p of ["", "CX", "{Missing}", "{V", "V}"]) assert.throws(() => generateWords(p, groups, 2), RuleError);
+  for (const count of [0, 1.5, 5001]) assert.throws(() => generateWords("CV", groups, count), RuleError);
+});
+test("generator samples larger spaces with no duplicate word forms", () => {
+  let seed = 123456;
+  const random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
+  const result = generateWords("CCCCCC", {C: ["p","t","k","b","d","ɡ","m","n","s","r"]}, 200, {random});
+  assert.equal(result.length, 200);
+  assert.equal(new Set(result).size, 200);
+  assert.ok(result.every(word => /^[ptkbdɡmnsr]{6}$/u.test(word)));
 });

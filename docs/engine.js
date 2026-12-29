@@ -194,5 +194,84 @@
 
     applyMany(words) { return words.map(word => this.apply(word)); }
   }
-  return {Engine, RuleError, parseClasses, parseRule, splitLines};
+  // Generate unique forms from inventories and explicit phonotactic templates.
+  // A single uppercase letter refers to a class; use braces for longer names.
+  function generateWords(text, groups, count, {random = Math.random} = {}) {
+    if (!Number.isInteger(count) || count < 1 || count > 5000) {
+      throw new RuleError("Word count must be between 1 and 5,000");
+    }
+    const classes = validateClasses(groups);
+    const templates = [];
+    const lines = splitLines(text).map(line => line.split(";", 1)[0].trim()).filter(Boolean);
+    if (!lines.length) throw new RuleError("Enter at least one pattern");
+    if (lines.length > 100) throw new RuleError("Use no more than 100 patterns");
+    for (const line of lines) {
+      if (codePointLength(line) > 256) throw new RuleError("A pattern exceeds 256 characters");
+      const slots = [];
+      let i = 0, weight = 1, maxLength = 0;
+      const getClass = name => {
+        if (!Object.hasOwn(classes, name)) throw new RuleError("Unknown class: " + name);
+        return classes[name];
+      };
+      while (i < line.length) {
+        const char = String.fromCodePoint(line.codePointAt(i));
+        if (/\s/u.test(char)) { i += char.length; continue; }
+        let choices;
+        if (char === "{") {
+          const end = line.indexOf("}", i + 1);
+          if (end === -1) throw new RuleError("Unclosed class in pattern: " + line);
+          choices = getClass(line.slice(i + 1, end));
+          i = end + 1;
+        } else {
+          if (char === "}") throw new RuleError("Unmatched } in pattern");
+          if (char === "∅") throw new RuleError("Use a shorter pattern instead of ∅");
+          choices = /^[A-Z]$/u.test(char) ? getClass(char) : [char];
+          i += char.length;
+        }
+        slots.push(choices);
+        maxLength += choices.reduce((longest, choice) => Math.max(longest, codePointLength(choice)), 0);
+        if (maxLength > 256) throw new RuleError("A generated word could exceed 256 characters");
+        weight = Math.min(Number.MAX_SAFE_INTEGER, weight * choices.length);
+      }
+      if (slots.length) templates.push({slots, weight});
+    }
+    if (!templates.length) throw new RuleError("Enter at least one pattern");
+
+    const total = templates.reduce((sum, template) => sum + template.weight, 0);
+    const forms = new Set();
+    if (total <= 20000) {
+      // Enumerate small inventories so exhausted searches always return every
+      // distinct form, including overlapping templates and NFC-equivalent words.
+      for (const {slots} of templates) {
+        const visit = (index, prefix) => {
+          if (index === slots.length) { forms.add(nfc(prefix)); return; }
+          for (const choice of slots[index]) visit(index + 1, prefix + choice);
+        };
+        visit(0, "");
+      }
+      const result = Array.from(forms);
+      const size = Math.min(count, result.length);
+      for (let i = 0; i < size; i++) {
+        const pick = i + Math.floor(random() * (result.length - i));
+        [result[i], result[pick]] = [result[pick], result[i]];
+      }
+      return result.slice(0, size);
+    }
+    // Sample larger spaces with a finite retry budget. Weight templates by
+    // their product size to avoid repeatedly selecting tiny inventories.
+    const attempts = Math.min(300000, Math.max(1000, count * 60));
+    for (let attempt = 0; attempt < attempts && forms.size < count; attempt++) {
+      let pick = random() * total;
+      let template = templates[templates.length - 1];
+      for (const candidate of templates) {
+        pick -= candidate.weight;
+        if (pick < 0) { template = candidate; break; }
+      }
+      const word = template.slots.map(slot => slot[Math.floor(random() * slot.length)]).join("");
+      forms.add(nfc(word));
+    }
+    return Array.from(forms);
+  }
+
+  return {Engine, RuleError, parseClasses, parseRule, splitLines, generateWords};
 }));

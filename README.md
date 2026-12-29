@@ -10,16 +10,24 @@ intermediate forms.
 No installation required. Open [docs/index.html](docs/index.html) from a local
 copy of the repository in a modern browser, or use the
 [public workbench](https://kt64rk8z74-creator.github.io/phonology-engine/).
-Choose Words, Rules, Phoneme classes, Results, or Derivation to work in one view
+Choose Words, Generate, Rules, Phoneme classes, Results, or Derivation to work in one view
 at a time. Open IPA symbols or Rule syntax above the editor for reference.
 
 The workbench supports:
 
 - Single-line word forms pasted or imported from a UTF-8 text file.
+- Random word generation from phoneme classes and phonotactic patterns (e.g. `CV` or `{C}{V}{C}`).
 - Ordered sound-change rules and named phoneme classes (e.g. `V = a e i o u`).
 - IPA symbol insertion, searchable results, and a step-by-step derivation.
 - Copying transformed forms and exporting a UTF-8 CSV file.
 - A responsive layout and local draft recovery on the same device.
+
+In Generate, define the sound inventories under Phoneme classes, then enter one
+pattern per line. Single uppercase class names can be written directly, as in
+`CV`; longer class names use braces. Literal IPA symbols may be mixed into a
+pattern. The generator returns unique word forms, up to the requested count, and
+can replace the source word list. It generates possible forms rather than
+reconstructing historical ancestor forms.
 
 All transformations run locally in your browser. No word list is transmitted
 to an external server. The browser version is tested against the Python reference

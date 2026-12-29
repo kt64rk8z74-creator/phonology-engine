@@ -54,6 +54,12 @@ textarea { display: block; width: 100%; min-width: 0; min-height: 90px; resize: 
 textarea:focus { border-color: var(--accent); }
 .editor-footer, .results-heading, .pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: .84rem; color: var(--muted); }
 .editor-footer { padding-top: 8px; }
+.field-label { display: block; color: var(--muted); font-size: .87rem; margin-bottom: 6px; }
+.generation-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 18px; }
+.generation-controls .field-label { margin-bottom: 0; }
+.generation-controls input { width: 96px; min-width: 0; background: #fff; border: 1px solid var(--border); border-radius: 4px; padding: 7px 9px; }
+.generation-controls > .button { margin-left: auto; }
+#generated-words { background: var(--soft); }
 .inline-actions { display: flex; align-items: center; gap: 18px; }
 .optional { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 16px; font-size: .9rem; }
 .optional summary { cursor: pointer; color: var(--accent); }
