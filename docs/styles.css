@@ -1,11 +1,25 @@
+@font-face {
+  font-family: "Charis SIL";
+  src: url("fonts/CharisSIL-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Charis SIL";
+  src: url("fonts/CharisSIL-Bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
 :root {
-  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Charis SIL", Georgia, "Times New Roman", serif;
   color: var(--text); background: var(--page); color-scheme: light; font-synthesis: none;
   --text: #202622; --page: #fff; --control: #fff; --field: #fafbf9; --field-text: #26382e;
   --accent: #265746; --muted: #69736d; --border: #dce1dd; --soft: #f5f7f5;
   --on-accent: #fff; --accent-hover: #1b4535; --hover: #e9f0eb; --trace-hover: #e1eae3;
   --focus: #43876b; --error-text: #993a30; --error-bg: #fff3f0;
-  --ipa-font: "SFMono-Regular", Consolas, "DejaVu Sans Mono", monospace;
+  --ipa-font: "Charis SIL", Georgia, "Times New Roman", serif;
   font-size: 16px; line-height: 1.55;
 }
 :root[data-theme="dark"] {
@@ -30,7 +44,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .repo-link:hover { text-decoration: underline; }
 .intro { max-width: 1000px; margin: auto; padding: 72px 32px 94px; min-height: 58vh; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
 h1, p { margin: 0; }
-h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.6rem, 7vw, 5.2rem); font-weight: 400; letter-spacing: -.045em; line-height: 1.08; }
+h1 { font-family: var(--ipa-font); font-size: clamp(2.6rem, 7vw, 5.2rem); font-weight: 400; letter-spacing: -.045em; line-height: 1.08; }
 .intro p { color: var(--muted); max-width: 31em; margin-top: 20px; font-size: clamp(1rem, 2.2vw, 1.2rem); }
 .start-link { display: inline-flex; align-items: center; gap: 15px; margin-top: 30px; text-decoration: none; color: var(--accent); font-size: .95rem; border-bottom: 1px solid var(--accent); padding-bottom: 3px; }
 .workspace { max-width: 1000px; margin: 0 auto; padding: 28px 32px 36px; scroll-margin-top: 16px; }

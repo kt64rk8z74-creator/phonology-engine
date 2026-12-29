@@ -17,6 +17,17 @@ const assert = require("node:assert/strict");
   await page.goto(appURL);
   await page.waitForSelector("#result-body tr", {state: "attached"});
   assert.equal(await page.locator("h1").innerText(), "Phonology Engine");
+  const loadedFaces = await page.evaluate(async () => {
+    const fonts = await Promise.all([
+      document.fonts.load('400 16px "Charis SIL"', "h̪͆ʁ"),
+      document.fonts.load('700 16px "Charis SIL"', "h̪͆ʁ")
+    ]);
+    return fonts.map(faces => faces.length > 0 && faces.every(face => face.status === "loaded"));
+  });
+  assert.deepEqual(loadedFaces, [true, true]);
+  assert.match(await page.locator("body").evaluate(node => getComputedStyle(node).fontFamily), /Charis SIL/);
+  assert.match(await page.locator("#words").evaluate(node => getComputedStyle(node).fontFamily), /Charis SIL/);
+  assert.match(await page.locator(".wordmark").evaluate(node => getComputedStyle(node).fontFamily), /Charis SIL/);
   assert.equal(await page.locator(".wordmark").textContent(), "h̪͆");
   assert.equal(await page.locator(".wordmark").getAttribute("title"), "Bidental fricative");
   assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
@@ -293,6 +304,8 @@ const assert = require("node:assert/strict");
   mobile.on("pageerror", error => errors.push(error.message));
   await mobile.goto(appURL);
   await mobile.waitForSelector("#result-body tr", {state: "attached"});
+  await mobile.evaluate(() => document.fonts.ready);
+  assert.match(await mobile.locator("#words").evaluate(node => getComputedStyle(node).fontFamily), /Charis SIL/);
   assert.equal(await mobile.locator("html").getAttribute("data-theme"), "dark");
   assert.equal(await mobile.getByRole("button", {name: "Switch to light mode"}).isVisible(), true);
   await mobile.emulateMedia({colorScheme: "light"});

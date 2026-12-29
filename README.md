@@ -133,4 +133,4 @@ node tests/browser_ui.cjs
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to help.
-Licensed under MIT; see [LICENSE](LICENSE).
+Licensed under MIT; see [LICENSE](LICENSE). The bundled Charis SIL font files are separately licensed under the [SIL Open Font License](docs/fonts/OFL.txt).
