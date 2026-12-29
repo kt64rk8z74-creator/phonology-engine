@@ -1,0 +1,5 @@
+; A fictional language: intervocalic voicing and final vowel loss.
+p > b / {V}_{V}
+t > d / {V}_{V}
+k > ɡ / {V}_{V}
+a > ∅ / _#

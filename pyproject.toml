@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "phonology-engine"
+version = "0.1.0"
+description = "A small, dependency-free engine for ordered phonological sound changes"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["linguistics", "phonology", "ipa", "sound-change", "conlang"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Text Processing :: Linguistic",
+]
+
+[project.scripts]
+phonology = "phonology_engine.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
