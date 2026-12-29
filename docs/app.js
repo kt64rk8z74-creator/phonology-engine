@@ -10,6 +10,40 @@
     rules: "; Intervocalic voicing\np > b / {V}_{V}\nt > d / {V}_{V}\nk > ɡ / {V}_{V}\n; Final vowel loss\na > ∅ / _#",
     classes: "V = a e i o u ɛ ɔ ə\nC = p t k b d ɡ m n s"
   };
+  const themeKey = "phonology-engine-theme-v1";
+  const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+  const themeButton = el("theme-toggle");
+  let themePreference;
+  function readThemePreference() {
+    try {
+      const saved = localStorage.getItem(themeKey);
+      return saved === "light" || saved === "dark" ? saved : null;
+    } catch (_) { return null; }
+  }
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    const next = theme === "dark" ? "Light mode" : "Dark mode";
+    themeButton.textContent = next;
+    themeButton.setAttribute("aria-label", "Switch to " + next.toLowerCase());
+  }
+  function followThemePreference() {
+    applyTheme(themePreference || (systemTheme.matches ? "dark" : "light"));
+  }
+  themePreference = readThemePreference();
+  followThemePreference();
+  themeButton.addEventListener("click", () => {
+    themePreference = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(themePreference);
+    try { localStorage.setItem(themeKey, themePreference); } catch (_) {}
+  });
+  systemTheme.addEventListener("change", followThemePreference);
+  window.addEventListener("storage", event => {
+    if (event.key === themeKey || event.key === null) {
+      themePreference = readThemePreference();
+      followThemePreference();
+    }
+  });
+
   const storageKey = "phonology-engine-draft-v1";
   const libraryKey = "phonology-engine-library-v1";
   const libraryTypes = {

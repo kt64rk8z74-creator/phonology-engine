@@ -3,17 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <meta name="description" content="An open-source workbench for applying ordered phonological sound changes to word lists.">
   <title>Phonology Engine</title>
-  <link rel="stylesheet" href="styles.css?v=local-library-1">
+  <script>
+    (function () {
+      let theme;
+      try { theme = localStorage.getItem("phonology-engine-theme-v1"); } catch (_) {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.dataset.theme = theme;
+    }());
+  </script>
+  <link rel="stylesheet" href="styles.css?v=theme-1">
   <script defer src="engine.js?v=generator-1"></script>
-  <script defer src="app.js?v=local-library-1"></script>
+  <script defer src="app.js?v=theme-1"></script>
 </head>
 <body>
   <header class="topbar">
     <div class="header-inner">
-      <a class="wordmark" href="./" aria-label="Phonology Engine home">ə</a>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode">Dark mode</button>
       <a class="repo-link" href="https://github.com/kt64rk8z74-creator/phonology-engine">GitHub</a>
     </div>
   </header>

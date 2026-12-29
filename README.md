@@ -20,7 +20,7 @@ The workbench supports:
 - Ordered sound-change rules and named phoneme classes (e.g. `V = a e i o u`).
 - IPA symbol insertion, searchable results, and a step-by-step derivation.
 - Copying transformed forms and exporting a UTF-8 CSV file.
-- A responsive layout and local draft recovery on the same device.
+- A responsive layout, light and dark modes, and local draft recovery on the same device.
 - A local library of named phoneme inventories and rule sets, with UTF-8 text import and download for sharing.
 
 In Generate, define the sound inventories under Phoneme classes, then enter one
