@@ -33,6 +33,7 @@ h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.6rem, 7v
 .symbols { display: flex; flex-wrap: wrap; gap: 6px; }
 .symbols button { min-width: 34px; min-height: 34px; border: 1px solid var(--border); background: white; color: var(--accent); border-radius: 4px; padding: 4px 9px; }
 .symbols button:hover { background: #e9f0eb; }
+.tool-content .picker-heading { font-size: .95rem; color: var(--accent); margin-bottom: 3px; }
 .picker-help { margin-bottom: 10px; }
 .syntax dl { display: grid; grid-template-columns: minmax(125px, .6fr) minmax(0, 1.4fr); gap: 10px 20px; margin: 16px 0; font-size: .88rem; }
 .syntax dt, .syntax dd { margin: 0; }

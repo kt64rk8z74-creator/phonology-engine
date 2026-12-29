@@ -288,43 +288,9 @@
       el("picker-target").textContent = "Insert into " + inputNames[input.id] + ".";
     });
   });
-  // IPA chart consonants (pulmonic and other pulmonic articulations), vowels,
-  // and existing modifiers. Group by the nearest Latin letter, not by IPA feature.
-  const ipaSymbols = Array.from([
-    "aɑɐɒæ",
-    "bʙβ",
-    "cçɕ",
-    "dɖð",
-    "eəɘɛɜɞ",
-    "fɸ",
-    "ɡɢɣɤ",
-    "hħɦɥʜɧ",
-    "iɨɪ",
-    "jɟʝ",
-    "k",
-    "lɬɭɮʟ",
-    "mɱɯɰ",
-    "nɲɳŋɴ",
-    "oøɵɔœɶ",
-    "p",
-    "q",
-    "rɹɻɾɽɺʀʁ",
-    "sʂʃ",
-    "tʈθ",
-    "uʉʊ",
-    "vʋⱱʌ",
-    "wʍ",
-    "xχ",
-    "yʏʎ",
-    "zʐʑʒ",
-    "ʔʕʡʢ"
-  ].join("")).concat(["ʰ", "ˈ", "ˌ", "ː", "̃", "̥", "͡"]);
-  ipaSymbols.forEach(symbol => {
-    const button = element("button", "", /^\p{Mark}$/u.test(symbol) ? "◌" + symbol : symbol);
-    button.type = "button";
-    button.setAttribute("aria-label", "Insert IPA " + button.textContent);
-    button.addEventListener("click", () => insertSymbol(lastEditor, symbol));
-    el("ipa-picker").append(button);
+  // The palette is rendered in HTML so the complete inventory is always visible.
+  document.querySelectorAll("[data-ipa-symbol]").forEach(button => {
+    button.addEventListener("click", () => insertSymbol(lastEditor, button.dataset.ipaSymbol));
   });
   el("clear-words").addEventListener("click", () => { wordsInput.value = ""; handleEdit(); wordsInput.focus(); });
   el("clear-rules").addEventListener("click", () => { rulesInput.value = ""; handleEdit(); rulesInput.focus(); });

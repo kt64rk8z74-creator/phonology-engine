@@ -6,9 +6,9 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="An open-source workbench for applying ordered phonological sound changes to word lists.">
   <title>Phonology Engine</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=ipa-panel-2">
   <script defer src="engine.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=ipa-panel-2"></script>
 </head>
 <body>
   <header class="topbar">
@@ -25,13 +25,119 @@
     </div>
     <section class="workspace" id="workbench" aria-label="Sound-change workbench">
       <div class="tools" aria-label="Reference tools">
-        <button type="button" class="text-button tool-toggle" id="ipa-toggle" aria-controls="ipa-tool" aria-expanded="false">choose a symbol from the international phonetic alphabet</button>
+        <button type="button" class="text-button tool-toggle" id="ipa-toggle" aria-controls="ipa-tool" aria-expanded="false">IPA symbols</button>
         <button type="button" class="text-button tool-toggle" id="syntax-toggle" aria-controls="syntax-tool" aria-expanded="false">Rule syntax</button>
         <button type="button" class="text-button example-button" id="example">Load example</button>
       </div>
       <div class="tool-content" id="ipa-tool" hidden>
+        <p class="picker-heading" id="ipa-heading">choose a symbol from the international phonetic alphabet</p>
         <p class="picker-help" id="picker-target">Insert into source lexicon.</p>
-        <div id="ipa-picker" class="symbols ipa-picker" aria-label="IPA symbols"></div>
+        <div id="ipa-picker" class="symbols ipa-picker" role="group" aria-labelledby="ipa-heading">
+          <button type="button" data-ipa-symbol="a" aria-label="Insert IPA a">a</button>
+          <button type="button" data-ipa-symbol="ɑ" aria-label="Insert IPA ɑ">ɑ</button>
+          <button type="button" data-ipa-symbol="ɐ" aria-label="Insert IPA ɐ">ɐ</button>
+          <button type="button" data-ipa-symbol="ɒ" aria-label="Insert IPA ɒ">ɒ</button>
+          <button type="button" data-ipa-symbol="æ" aria-label="Insert IPA æ">æ</button>
+          <button type="button" data-ipa-symbol="b" aria-label="Insert IPA b">b</button>
+          <button type="button" data-ipa-symbol="ʙ" aria-label="Insert IPA ʙ">ʙ</button>
+          <button type="button" data-ipa-symbol="β" aria-label="Insert IPA β">β</button>
+          <button type="button" data-ipa-symbol="c" aria-label="Insert IPA c">c</button>
+          <button type="button" data-ipa-symbol="ç" aria-label="Insert IPA ç">ç</button>
+          <button type="button" data-ipa-symbol="ɕ" aria-label="Insert IPA ɕ">ɕ</button>
+          <button type="button" data-ipa-symbol="d" aria-label="Insert IPA d">d</button>
+          <button type="button" data-ipa-symbol="ɖ" aria-label="Insert IPA ɖ">ɖ</button>
+          <button type="button" data-ipa-symbol="ð" aria-label="Insert IPA ð">ð</button>
+          <button type="button" data-ipa-symbol="e" aria-label="Insert IPA e">e</button>
+          <button type="button" data-ipa-symbol="ə" aria-label="Insert IPA ə">ə</button>
+          <button type="button" data-ipa-symbol="ɘ" aria-label="Insert IPA ɘ">ɘ</button>
+          <button type="button" data-ipa-symbol="ɛ" aria-label="Insert IPA ɛ">ɛ</button>
+          <button type="button" data-ipa-symbol="ɜ" aria-label="Insert IPA ɜ">ɜ</button>
+          <button type="button" data-ipa-symbol="ɞ" aria-label="Insert IPA ɞ">ɞ</button>
+          <button type="button" data-ipa-symbol="f" aria-label="Insert IPA f">f</button>
+          <button type="button" data-ipa-symbol="ɸ" aria-label="Insert IPA ɸ">ɸ</button>
+          <button type="button" data-ipa-symbol="ɡ" aria-label="Insert IPA ɡ">ɡ</button>
+          <button type="button" data-ipa-symbol="ɢ" aria-label="Insert IPA ɢ">ɢ</button>
+          <button type="button" data-ipa-symbol="ɣ" aria-label="Insert IPA ɣ">ɣ</button>
+          <button type="button" data-ipa-symbol="ɤ" aria-label="Insert IPA ɤ">ɤ</button>
+          <button type="button" data-ipa-symbol="h" aria-label="Insert IPA h">h</button>
+          <button type="button" data-ipa-symbol="ħ" aria-label="Insert IPA ħ">ħ</button>
+          <button type="button" data-ipa-symbol="ɦ" aria-label="Insert IPA ɦ">ɦ</button>
+          <button type="button" data-ipa-symbol="ɥ" aria-label="Insert IPA ɥ">ɥ</button>
+          <button type="button" data-ipa-symbol="ʜ" aria-label="Insert IPA ʜ">ʜ</button>
+          <button type="button" data-ipa-symbol="ɧ" aria-label="Insert IPA ɧ">ɧ</button>
+          <button type="button" data-ipa-symbol="i" aria-label="Insert IPA i">i</button>
+          <button type="button" data-ipa-symbol="ɨ" aria-label="Insert IPA ɨ">ɨ</button>
+          <button type="button" data-ipa-symbol="ɪ" aria-label="Insert IPA ɪ">ɪ</button>
+          <button type="button" data-ipa-symbol="j" aria-label="Insert IPA j">j</button>
+          <button type="button" data-ipa-symbol="ɟ" aria-label="Insert IPA ɟ">ɟ</button>
+          <button type="button" data-ipa-symbol="ʝ" aria-label="Insert IPA ʝ">ʝ</button>
+          <button type="button" data-ipa-symbol="k" aria-label="Insert IPA k">k</button>
+          <button type="button" data-ipa-symbol="l" aria-label="Insert IPA l">l</button>
+          <button type="button" data-ipa-symbol="ɬ" aria-label="Insert IPA ɬ">ɬ</button>
+          <button type="button" data-ipa-symbol="ɭ" aria-label="Insert IPA ɭ">ɭ</button>
+          <button type="button" data-ipa-symbol="ɮ" aria-label="Insert IPA ɮ">ɮ</button>
+          <button type="button" data-ipa-symbol="ʟ" aria-label="Insert IPA ʟ">ʟ</button>
+          <button type="button" data-ipa-symbol="m" aria-label="Insert IPA m">m</button>
+          <button type="button" data-ipa-symbol="ɱ" aria-label="Insert IPA ɱ">ɱ</button>
+          <button type="button" data-ipa-symbol="ɯ" aria-label="Insert IPA ɯ">ɯ</button>
+          <button type="button" data-ipa-symbol="ɰ" aria-label="Insert IPA ɰ">ɰ</button>
+          <button type="button" data-ipa-symbol="n" aria-label="Insert IPA n">n</button>
+          <button type="button" data-ipa-symbol="ɲ" aria-label="Insert IPA ɲ">ɲ</button>
+          <button type="button" data-ipa-symbol="ɳ" aria-label="Insert IPA ɳ">ɳ</button>
+          <button type="button" data-ipa-symbol="ŋ" aria-label="Insert IPA ŋ">ŋ</button>
+          <button type="button" data-ipa-symbol="ɴ" aria-label="Insert IPA ɴ">ɴ</button>
+          <button type="button" data-ipa-symbol="o" aria-label="Insert IPA o">o</button>
+          <button type="button" data-ipa-symbol="ø" aria-label="Insert IPA ø">ø</button>
+          <button type="button" data-ipa-symbol="ɵ" aria-label="Insert IPA ɵ">ɵ</button>
+          <button type="button" data-ipa-symbol="ɔ" aria-label="Insert IPA ɔ">ɔ</button>
+          <button type="button" data-ipa-symbol="œ" aria-label="Insert IPA œ">œ</button>
+          <button type="button" data-ipa-symbol="ɶ" aria-label="Insert IPA ɶ">ɶ</button>
+          <button type="button" data-ipa-symbol="p" aria-label="Insert IPA p">p</button>
+          <button type="button" data-ipa-symbol="q" aria-label="Insert IPA q">q</button>
+          <button type="button" data-ipa-symbol="r" aria-label="Insert IPA r">r</button>
+          <button type="button" data-ipa-symbol="ɹ" aria-label="Insert IPA ɹ">ɹ</button>
+          <button type="button" data-ipa-symbol="ɻ" aria-label="Insert IPA ɻ">ɻ</button>
+          <button type="button" data-ipa-symbol="ɾ" aria-label="Insert IPA ɾ">ɾ</button>
+          <button type="button" data-ipa-symbol="ɽ" aria-label="Insert IPA ɽ">ɽ</button>
+          <button type="button" data-ipa-symbol="ɺ" aria-label="Insert IPA ɺ">ɺ</button>
+          <button type="button" data-ipa-symbol="ʀ" aria-label="Insert IPA ʀ">ʀ</button>
+          <button type="button" data-ipa-symbol="ʁ" aria-label="Insert IPA ʁ">ʁ</button>
+          <button type="button" data-ipa-symbol="s" aria-label="Insert IPA s">s</button>
+          <button type="button" data-ipa-symbol="ʂ" aria-label="Insert IPA ʂ">ʂ</button>
+          <button type="button" data-ipa-symbol="ʃ" aria-label="Insert IPA ʃ">ʃ</button>
+          <button type="button" data-ipa-symbol="t" aria-label="Insert IPA t">t</button>
+          <button type="button" data-ipa-symbol="ʈ" aria-label="Insert IPA ʈ">ʈ</button>
+          <button type="button" data-ipa-symbol="θ" aria-label="Insert IPA θ">θ</button>
+          <button type="button" data-ipa-symbol="u" aria-label="Insert IPA u">u</button>
+          <button type="button" data-ipa-symbol="ʉ" aria-label="Insert IPA ʉ">ʉ</button>
+          <button type="button" data-ipa-symbol="ʊ" aria-label="Insert IPA ʊ">ʊ</button>
+          <button type="button" data-ipa-symbol="v" aria-label="Insert IPA v">v</button>
+          <button type="button" data-ipa-symbol="ʋ" aria-label="Insert IPA ʋ">ʋ</button>
+          <button type="button" data-ipa-symbol="ⱱ" aria-label="Insert IPA ⱱ">ⱱ</button>
+          <button type="button" data-ipa-symbol="ʌ" aria-label="Insert IPA ʌ">ʌ</button>
+          <button type="button" data-ipa-symbol="w" aria-label="Insert IPA w">w</button>
+          <button type="button" data-ipa-symbol="ʍ" aria-label="Insert IPA ʍ">ʍ</button>
+          <button type="button" data-ipa-symbol="x" aria-label="Insert IPA x">x</button>
+          <button type="button" data-ipa-symbol="χ" aria-label="Insert IPA χ">χ</button>
+          <button type="button" data-ipa-symbol="y" aria-label="Insert IPA y">y</button>
+          <button type="button" data-ipa-symbol="ʏ" aria-label="Insert IPA ʏ">ʏ</button>
+          <button type="button" data-ipa-symbol="ʎ" aria-label="Insert IPA ʎ">ʎ</button>
+          <button type="button" data-ipa-symbol="z" aria-label="Insert IPA z">z</button>
+          <button type="button" data-ipa-symbol="ʐ" aria-label="Insert IPA ʐ">ʐ</button>
+          <button type="button" data-ipa-symbol="ʑ" aria-label="Insert IPA ʑ">ʑ</button>
+          <button type="button" data-ipa-symbol="ʒ" aria-label="Insert IPA ʒ">ʒ</button>
+          <button type="button" data-ipa-symbol="ʔ" aria-label="Insert IPA ʔ">ʔ</button>
+          <button type="button" data-ipa-symbol="ʕ" aria-label="Insert IPA ʕ">ʕ</button>
+          <button type="button" data-ipa-symbol="ʡ" aria-label="Insert IPA ʡ">ʡ</button>
+          <button type="button" data-ipa-symbol="ʢ" aria-label="Insert IPA ʢ">ʢ</button>
+          <button type="button" data-ipa-symbol="ʰ" aria-label="Insert IPA ʰ">ʰ</button>
+          <button type="button" data-ipa-symbol="ˈ" aria-label="Insert IPA ˈ">ˈ</button>
+          <button type="button" data-ipa-symbol="ˌ" aria-label="Insert IPA ˌ">ˌ</button>
+          <button type="button" data-ipa-symbol="ː" aria-label="Insert IPA ː">ː</button>
+          <button type="button" data-ipa-symbol="̃" aria-label="Insert IPA ◌̃">◌̃</button>
+          <button type="button" data-ipa-symbol="̥" aria-label="Insert IPA ◌̥">◌̥</button>
+          <button type="button" data-ipa-symbol="͡" aria-label="Insert IPA ◌͡">◌͡</button>
+        </div>
       </div>
       <div class="tool-content syntax" id="syntax-tool" hidden>
         <p>Write a rule as <code>source → outcome / left_right</code>. The underscore marks the position of the source sound. Rules run in order; omit the context for an unconditional change. Both &gt; and → are accepted; use ; for comments.</p>
