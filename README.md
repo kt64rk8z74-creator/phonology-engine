@@ -8,8 +8,10 @@ intermediate forms.
 ## Browser workbench
 
 No installation required. Open [docs/index.html](docs/index.html) from a local
-copy of the repository in a modern browser, or enable GitHub Pages to publish it
-from the `main` branch, `/docs` folder.
+copy of the repository in a modern browser, or use the
+[public workbench](https://kt64rk8z74-creator.github.io/phonology-engine/).
+Choose Words, Rules, or Results to work in one view at a time. Open IPA symbols
+or Rule syntax above the editor for reference.
 
 The workbench supports:
 
@@ -53,6 +55,8 @@ Use `python -m phonology_engine` as an alternative to the installed command.
 | Notation | Meaning |
 |---|---|
 | `a > e` | Replace a with e in any position. |
+| `k > ʃ / _i` | Change k only before i. |
+| `t > d / n_` | Change t only after n. |
 | `p > b / {V}_{V}` | Change p to b between members of the class V. |
 | `k > x / #_` | Change k to x at the beginning of a word. |
 | `a > ∅ / _#` | Delete final a. |

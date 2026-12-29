@@ -12,7 +12,8 @@
   const storageKey = "phonology-engine-draft-v1";
   let engine = null, rows = [], filtered = [], selected = null, page = 0;
   let running = false, version = 0, resultVersion = -1;
-  let lastEditor = rulesInput;
+  let lastEditor = wordsInput;
+  let activeView = "words";
   const formatNumber = n => n.toLocaleString();
   const form = value => value === "" ? "∅" : value;
   const getWords = value => splitLines(value).map(line => line.trim()).filter(Boolean);
@@ -27,6 +28,31 @@
     el("error").hidden = !message;
     el("error").textContent = message || "";
   };
+
+  const viewNames = ["words", "rules", "results"];
+  const viewButtons = Array.from(document.querySelectorAll("[data-view]"));
+  function showView(name) {
+    activeView = name;
+    viewNames.forEach(view => { el(view + "-view").hidden = view !== name; });
+    viewButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === name)));
+    if (name === "words" || name === "rules") {
+      lastEditor = name === "words" ? wordsInput : rulesInput;
+      el("picker-target").textContent = "Insert into " + inputNames[lastEditor.id] + ".";
+    }
+  }
+  viewButtons.forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
+
+  const tools = ["ipa", "syntax"];
+  tools.forEach(name => {
+    el(name + "-toggle").addEventListener("click", () => {
+      const open = el(name + "-tool").hidden;
+      tools.forEach(tool => {
+        const visible = tool === name && open;
+        el(tool + "-tool").hidden = !visible;
+        el(tool + "-toggle").setAttribute("aria-expanded", String(visible));
+      });
+    });
+  });
 
   function updateCounts() {
     const words = getWords(wordsInput.value).length, rules = countRules(rulesInput.value);
@@ -129,12 +155,11 @@
     selected = id;
     renderTable();
     renderTrace();
-    if (focusTrace && window.matchMedia("(max-width: 760px)").matches) {
-      document.querySelector(".trace-panel").scrollIntoView({block: "nearest", behavior: "auto"});
-    }
     if (focusTrace) {
-      const selectedButton = el("result-body").querySelector('button[aria-pressed="true"]');
-      if (selectedButton) selectedButton.focus({preventScroll: true});
+      el("trace-options").open = true;
+      const summary = el("trace-options").querySelector("summary");
+      summary.focus({preventScroll: true});
+      summary.scrollIntoView({block: "nearest", behavior: "auto"});
     }
   }
 
@@ -170,7 +195,7 @@
       }
       running = true;
       el("run").disabled = true;
-      el("mobile-run").disabled = true;
+      el("run").textContent = "Applying…";
       el("copy").disabled = true;
       el("export").disabled = true;
       el("summary").textContent = "Applying rules…";
@@ -198,8 +223,10 @@
       el("export").disabled = resultVersion !== version;
       filterResults();
       renderTrace();
-      if (scrollResults && window.matchMedia("(max-width: 760px)").matches) {
-        document.querySelector(".result-panel").scrollIntoView({block: "start", behavior: "auto"});
+      if (scrollResults) {
+        showView("results");
+        el("trace-options").open = false;
+        el("workbench").scrollIntoView({block: "start", behavior: "auto"});
       }
     } catch (error) {
       showError(error instanceof RuleError ? error.message : "Unable to apply rules: " + error.message);
@@ -209,7 +236,7 @@
     } finally {
       running = false;
       el("run").disabled = false;
-      el("mobile-run").disabled = false;
+      el("run").textContent = "Apply rules";
     }
   }
 
@@ -248,6 +275,9 @@
 
   const inputNames = {words: "source lexicon", rules: "sound-change rules", classes: "phoneme classes"};
   function insertSymbol(editor, symbol) {
+    const view = editor === wordsInput ? "words" : "rules";
+    if (activeView !== view) showView(view);
+    if (editor === classesInput) el("class-options").open = true;
     editor.setRangeText(symbol, editor.selectionStart, editor.selectionEnd, "end");
     handleEdit(); editor.focus();
   }
@@ -268,12 +298,11 @@
   });
   el("clear-words").addEventListener("click", () => { wordsInput.value = ""; handleEdit(); wordsInput.focus(); });
   el("clear-rules").addEventListener("click", () => { rulesInput.value = ""; handleEdit(); rulesInput.focus(); });
-  el("example").addEventListener("click", () => { if (!running) { setDraft(example); run(); } });
+  el("example").addEventListener("click", () => { if (!running) { setDraft(example); showView("words"); run(); } });
   el("run").addEventListener("click", () => run({scrollResults: true}));
-  el("mobile-run").addEventListener("click", () => run({scrollResults: true}));
   el("import-button").addEventListener("click", () => el("import-file").click());
   document.addEventListener("keydown", event => {
-    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { event.preventDefault(); run(); }
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { event.preventDefault(); run({scrollResults: true}); }
   });
   document.querySelectorAll("[data-symbol]").forEach(button => button.addEventListener("click", () => {
     insertSymbol(rulesInput, button.dataset.symbol);
@@ -297,7 +326,9 @@
   el("copy").addEventListener("click", copyResults);
   el("export").addEventListener("click", exportCSV);
 
+  showView("words");
   loadDraft();
   if (getWords(wordsInput.value).length) run();
   else { filterResults(); renderTrace(); }
 }());
+
