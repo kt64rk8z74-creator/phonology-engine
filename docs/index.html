@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="An open-source workbench for applying ordered phonological sound changes to word lists.">
+  <title>Phonology Engine — Sound changes</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="engine.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="header-inner">
+      <a class="wordmark" href="./" aria-label="Phonology Engine home">
+        <span class="logo" aria-hidden="true">ə</span>
+        <span>Phonology<span class="wordmark-accent"> Engine</span></span>
+      </a>
+      <a class="repo-link" href="https://github.com/kt64rk8z74-creator/phonology-engine">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="workspace">
+    <div class="page-intro">
+      <div>
+        <h1>Sound-change workbench</h1>
+        <p>Apply ordered rules to a lexicon and follow every stage of its evolution.</p>
+      </div>
+      <div class="intro-actions">
+        <button type="button" class="button secondary" id="example">Load example</button>
+        <button type="button" class="button primary" id="run">Apply rules <span class="shortcut" aria-hidden="true">⌘/Ctrl + ↵</span></button>
+      </div>
+    </div>
+    <div id="error" class="error" role="alert" hidden></div>
+    <div class="workbench">
+      <section class="input-column" aria-label="Sound change inputs">
+        <div class="panel">
+          <div class="panel-heading">
+            <div><h2>Source lexicon</h2><p>One word or IPA form per line.</p></div>
+            <button type="button" id="import-button" class="text-button">Import .txt</button>
+            <input id="import-file" type="file" accept=".txt,text/plain" hidden>
+          </div>
+          <label class="visually-hidden" for="words">Source lexicon</label>
+          <textarea id="words" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="apa&#10;ata&#10;aka"></textarea>
+          <div class="editor-footer"><span id="word-count">0 words</span><button type="button" class="text-button" id="clear-words">Clear</button></div>
+        </div>
+        <div class="panel">
+          <div class="panel-heading">
+            <div><h2>Sound-change rules</h2><p>Applied from top to bottom.</p></div>
+            <button type="button" class="text-button" id="clear-rules">Clear</button>
+          </div>
+          <div class="symbols" aria-label="Insert rule symbol">
+            <span>Insert</span>
+            <button type="button" data-symbol="→" title="Changes to">→</button>
+            <button type="button" data-symbol="∅" title="Empty segment">∅</button>
+            <button type="button" data-symbol="#" title="Word boundary">#</button>
+            <button type="button" data-symbol="_" title="Target position">_</button>
+            <button type="button" data-symbol="{V}" title="Vowel class">{V}</button>
+          </div>
+          <label class="visually-hidden" for="rules">Sound-change rules</label>
+          <textarea id="rules" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="p > b / {V}_{V}&#10;a > ∅ / _#"></textarea>
+          <div class="editor-footer"><span id="rule-count">0 rules</span><span>Use ; for comments</span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-heading"><div><h2>Phoneme classes</h2><p>Define classes as name = space-separated forms.</p></div></div>
+          <label class="visually-hidden" for="classes">Phoneme classes</label>
+          <textarea id="classes" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="V = a e i o u ɛ ɔ ə"></textarea>
+        </div>
+        <button type="button" class="button primary mobile-run" id="mobile-run">Apply rules</button>
+        <details class="syntax">
+          <summary>IPA symbol picker</summary>
+          <p class="picker-help" id="picker-target">Insert into sound-change rules.</p>
+          <div id="ipa-picker" class="symbols ipa-picker" aria-label="IPA symbols"></div>
+        </details>
+        <details class="syntax">
+          <summary>Rule syntax reference</summary>
+          <dl>
+            <dt><code>a &gt; e</code></dt><dd>Unconditional substitution</dd>
+            <dt><code>p &gt; b / {V}_{V}</code></dt><dd>Intervocalic voicing</dd>
+            <dt><code>k &gt; x / #_</code></dt><dd>Word-initial change</dd>
+            <dt><code>a &gt; ∅ / _#</code></dt><dd>Final vowel deletion</dd>
+            <dt><code>∅ &gt; ə / k_t</code></dt><dd>Vowel insertion</dd>
+          </dl>
+        </details>
+      </section>
+      <section class="output-column" aria-label="Transformation results">
+        <div class="panel result-panel">
+          <div class="panel-heading results-heading">
+            <div><h2>Results</h2><p id="summary" role="status" aria-live="polite">Apply rules to generate results.</p></div>
+            <div class="result-actions">
+              <button type="button" class="button secondary small" id="copy" disabled>Copy</button>
+              <button type="button" class="button secondary small" id="export" disabled>Export CSV</button>
+            </div>
+          </div>
+          <div class="results-toolbar">
+            <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" id="search" placeholder="Search forms" aria-label="Search original and resulting forms"></label>
+            <label class="check-label"><input type="checkbox" id="changed-only"> Changed only</label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Original</th><th scope="col">Result</th><th scope="col">Changes</th><th scope="col"><span class="visually-hidden">Trace</span></th></tr></thead>
+              <tbody id="result-body"></tbody>
+            </table>
+            <div class="empty" id="empty" hidden>No matching word forms.</div>
+          </div>
+          <div class="pagination">
+            <span id="page-label">0 results</span>
+            <div><button type="button" id="prev" class="button secondary small" disabled aria-label="Previous results page">‹</button><button type="button" id="next" class="button secondary small" disabled aria-label="Next results page">›</button></div>
+          </div>
+        </div>
+        <div class="panel trace-panel">
+          <div class="panel-heading"><div><h2>Derivation</h2><p id="trace-description">Choose a result to inspect each rule.</p></div></div>
+          <div id="trace" aria-live="polite"></div>
+        </div>
+      </section>
+    </div>
+    <footer>Runs locally in your browser; your last draft is saved on this device. <a href="https://github.com/kt64rk8z74-creator/phonology-engine/blob/main/LICENSE">MIT license</a></footer>
+  </main>
+</body>
+</html>

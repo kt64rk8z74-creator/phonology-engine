@@ -1,11 +1,30 @@
 # Phonology Engine
 
-A small, extensible Python engine for applying ordered phonological sound changes to
+A small, extensible Python engine and browser workbench for applying ordered phonological sound changes to
 Unicode word lists. Designed for historical linguists, language learners, educators,
 and constructed-language creators who want reproducible transformations and
 intermediate forms.
 
-## Getting started
+## Browser workbench
+
+No installation required. Open [docs/index.html](docs/index.html) from a local
+copy of the repository in a modern browser, or enable GitHub Pages to publish it
+from the `main` branch, `/docs` folder.
+
+The workbench supports:
+
+- Single-line word forms pasted or imported from a UTF-8 text file.
+- Ordered sound-change rules and named phoneme classes (e.g. `V = a e i o u`).
+- IPA symbol insertion, searchable results, and a step-by-step derivation.
+- Copying transformed forms and exporting a UTF-8 CSV file.
+- A responsive layout and local draft recovery on the same device.
+
+All transformations run locally in your browser. No word list is transmitted
+to an external server. The browser version is tested against the Python reference
+engine for consistency. Each run is limited to 5,000 words and 100 rules to keep
+the interactive tool responsive.
+
+## Python quick start
 
 Requires Python 3.10 or newer. No third-party runtime dependencies.
 
@@ -43,7 +62,8 @@ Use `python -m phonology_engine` as an alternative to the installed command.
 Rules run in order. Each rule makes a left-to-right, nonoverlapping pass over its input
 using the original form for context. Insertions are considered once per Unicode
 code-point boundary, including word edges. A semicolon starts a comment.
-Both `>` and `→` are accepted. Define classes in a JSON file, e.g.
+Both `>` and `→` are accepted. In the browser, define classes with `V = a e i o u`.
+For the Python CLI, define classes in a JSON file, e.g.
 `{"V": ["a", "e", "i", "o", "u"]}`.
 
 ## Python API
@@ -77,6 +97,17 @@ be authored by the user; the engine does not automatically reconstruct languages
 ```sh
 # From the repository root, test without installing:
 PYTHONPATH=src python -m unittest discover -s tests -v
+node --test tests/browser_engine.test.cjs
+```
+
+The Python suite automatically includes browser parity checks if Node.js is
+available. To test real browser interactions, install Playwright in a development
+environment and run the browser smoke test:
+
+```sh
+npm install --no-save --package-lock=false playwright@1.62.1
+npx playwright install chromium
+node tests/browser_ui.cjs
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to help.

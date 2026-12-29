@@ -1,0 +1,44 @@
+const {test} = require("node:test");
+const assert = require("node:assert/strict");
+const {Engine, RuleError, parseClasses, parseRule} = require("../docs/engine.js");
+
+test("classes, ordered contextual changes and trace", () => {
+  const engine = Engine.fromText("; voice stops\np → b / {V}_{V}\na > ∅ / _#", parseClasses("V = a e i o u"));
+  assert.deepEqual(engine.applyMany(["apa", "pata", "ipa"]), ["ab", "pat", "ib"]);
+  assert.deepEqual(engine.trace("apa"), [
+    {rule: "p > b / {V}_{V}", before: "apa", after: "aba"},
+    {rule: "a > ∅ / _#", before: "aba", after: "ab"}
+  ]);
+});
+
+test("exact boundaries, insertion and Unicode code points", () => {
+  assert.equal(new Engine(["∅ > ə"]).apply("𐌀a"), "ə𐌀əaə");
+  assert.equal(new Engine(["∅ > a / #_#"]).apply(""), "a");
+  assert.equal(new Engine(["a > b / _#"]).apply("a\n"), "a\n");
+  assert.equal(new Engine(["é > ɛ"]).apply("e\u0301"), "ɛ");
+  assert.equal(new Engine(["t͡ʃ > ʃ"]).apply("at͡ʃa"), "aʃa");
+});
+
+test("rule matching uses the original word for each pass", () => {
+  assert.equal(new Engine(["a > b / _a"]).apply("aaa"), "bba");
+  assert.equal(new Engine(["{X} > z / _b"], {X: ["ab", "a"]}).apply("ab"), "zb");
+  assert.equal(new Engine([". > !"]).apply("a.b"), "a!b");
+  assert.equal(new Engine(["[ > x", "] > y", "+ > z"]).apply("[a]+"), "xayz");
+});
+
+test("invalid rules and classes report useful errors", () => {
+  for (const rule of ["a e", "a > ", "a > b / a", "a > b / _{Missing}", "# > a",
+    "a > b / _#a", "a > {V}", "a∅ > b"]) {
+    assert.throws(() => Engine.fromText("; comment\n" + rule), /Rule line 2:/);
+  }
+  for (const text of ["V", "V = ", "V = a\nV = e", "1 = a"]) {
+    assert.throws(() => parseClasses(text), RuleError);
+  }
+  assert.equal(parseRule("a → b").description, "a > b");
+});
+
+test("browser can limit pathological output expansion", () => {
+  const engine = new Engine(Array(10).fill("a > aa"));
+  assert.throws(() => engine.trace("a", {maxLength: 32}), /maximum word length/);
+  assert.equal(engine.apply("a").length, 1024);
+});

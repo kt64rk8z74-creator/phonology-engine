@@ -5,3 +5,8 @@ build/
 dist/
 .venv/
 .coverage
+node_modules/
+playwright-report/
+test-results/
+phonology-desktop.png
+phonology-mobile.png
