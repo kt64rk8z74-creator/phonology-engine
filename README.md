@@ -5,6 +5,8 @@ Unicode word lists. Designed for historical linguists, language learners, educat
 and constructed-language creators who want reproducible transformations and
 intermediate forms.
 
+Temporary project symbol: **h̪͆** (bidental fricative).
+
 ## Browser workbench
 
 No installation required. Open [docs/index.html](docs/index.html) from a local
