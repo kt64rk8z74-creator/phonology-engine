@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="An open-source workbench for applying ordered phonological sound changes to word lists.">
   <title>Phonology Engine</title>
-  <link rel="stylesheet" href="styles.css?v=workbench-views-2">
+  <link rel="stylesheet" href="styles.css?v=rules-toolbar-1">
   <script defer src="engine.js"></script>
   <script defer src="app.js?v=workbench-views-2"></script>
 </head>
@@ -141,23 +141,17 @@
         </div>
       </div>
       <div class="tool-content syntax" id="syntax-tool" hidden>
-        <p>Write a rule as <code>source → outcome / left_right</code>. The underscore marks the position of the source sound. Rules run in order; omit the context for an unconditional change. Both &gt; and → are accepted; use ; for comments.</p>
+        <p>Write a rule as <code>source → outcome / left_right</code>. The underscore marks the source position. Use braces for a named class, such as <code>{V}</code>. Rules run in order; omit the context for an unconditional change. Both &gt; and → are accepted; use ; for comments.</p>
         <dl>
           <dt><code>a → e</code></dt><dd>Unconditional: change every a to e.</dd>
           <dt><code>k → ʃ / _i</code></dt><dd>Conditional: change k before i.</dd>
           <dt><code>t → d / n_</code></dt><dd>Conditional: change t after n.</dd>
           <dt><code>p → b / {V}_{V}</code></dt><dd>Conditional: change p between vowels. Define V in phoneme classes.</dd>
           <dt><code>k → x / #_</code></dt><dd>Word-initial change.</dd>
-          <dt><code>a → ∅ / _#</code></dt><dd>Word-final deletion.</dd>
+          <dt><code>a → ∅ / _#</code></dt><dd>Delete final a.</dd>
+          <dt><code>{V} → ∅ / _#</code></dt><dd>Delete any final vowel in class V.</dd>
           <dt><code>∅ → ə / k_t</code></dt><dd>Insert ə between k and t.</dd>
         </dl>
-        <div class="symbols rule-symbols" aria-label="Insert rule symbol">
-          <button type="button" data-symbol="→" title="Changes to">→</button>
-          <button type="button" data-symbol="∅" title="Empty segment">∅</button>
-          <button type="button" data-symbol="#" title="Word boundary">#</button>
-          <button type="button" data-symbol="_" title="Target position">_</button>
-          <button type="button" data-symbol="{V}" title="Vowel class">{V}</button>
-        </div>
       </div>
       <div class="workbench">
         <div class="workbench-bar">
@@ -184,6 +178,14 @@
           </div>
         </div>
         <div id="rules-view" class="view" aria-label="Sound-change rules" hidden>
+          <div class="symbols rule-symbols" aria-label="Insert rule symbol">
+            <button type="button" data-symbol="→" title="Changes to">→</button>
+            <button type="button" data-symbol="∅" title="Empty segment">∅</button>
+            <button type="button" data-symbol="#" title="Word boundary">#</button>
+            <button type="button" data-symbol="_" title="Target position">_</button>
+            <button type="button" data-symbol="/" title="Introducing a context">/</button>
+            <button type="button" data-symbol="{V}" title="Vowel class">{V}</button>
+          </div>
           <label class="visually-hidden" for="rules">Sound-change rules</label>
           <textarea id="rules" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="p → b / {V}_{V}&#10;a → ∅ / _#"></textarea>
           <div class="editor-footer">

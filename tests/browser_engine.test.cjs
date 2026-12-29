@@ -11,6 +11,16 @@ test("classes, ordered contextual changes and trace", () => {
   ]);
 });
 
+test("named vowel class deletion works with ASCII and Unicode arrows", () => {
+  const classes = parseClasses("V = a e i o u");
+  const words = ["pata", "pate", "pati", "pat"];
+  for (const arrow of [">", "→"]) {
+    const engine = Engine.fromText("{V} " + arrow + " ∅ / _#", classes);
+    assert.deepEqual(engine.applyMany(words), ["pat", "pat", "pat", "pat"]);
+  }
+  assert.equal(Engine.fromText("V → ∅ / _#", classes).apply("pata"), "pata");
+});
+
 test("exact boundaries, insertion and Unicode code points", () => {
   assert.equal(new Engine(["∅ > ə"]).apply("𐌀a"), "ə𐌀əaə");
   assert.equal(new Engine(["∅ > a / #_#"]).apply(""), "a");
