@@ -18,7 +18,7 @@ at a time. Open IPA symbols or Rule syntax above the editor for reference.
 The workbench supports:
 
 - Single-line word forms pasted or imported from a UTF-8 text file.
-- Random word generation from phoneme classes and phonotactic patterns (e.g. `CV` or `{C}{V}{C}`).
+- Random word generation from phoneme classes and phonotactic patterns (e.g. `CV`, `CVC`, `CV.CV`, or `C(C)V(C)`).
 - Ordered sound-change rules and named phoneme classes (e.g. `V = a e i o u`).
 - IPA symbol insertion, line-specific rule validation, searchable results, and a step-by-step derivation.
 - Copying transformed forms and exporting UTF-8 CSV or one-form-per-line TXT files.
@@ -28,10 +28,13 @@ The workbench supports:
 
 In Generate, define the sound inventories under Phoneme classes, then enter one
 pattern per line. Single uppercase class names can be written directly, as in
-`CV`; longer class names use braces. Literal IPA symbols may be mixed into a
-pattern. The generator returns unique word forms, up to the requested count, and
-can replace the source word list. It generates possible forms rather than
-reconstructing historical ancestor forms.
+`CV`; longer class names use braces. Parentheses mark optional sequences, so
+`C(C)V(C)` allows either consonant cluster while keeping one compact pattern.
+Use a dot to show a syllable boundary in a longer pattern, such as `CV.CV` or
+`CVC.CV`; the dot is only a separator and is not included in generated forms.
+Literal IPA symbols may be mixed into a pattern. The generator returns unique
+word forms, up to the requested count, and can replace the source word list.
+It generates possible forms rather than reconstructing historical ancestor forms.
 
 To save a reusable inventory or rule set, enter it in the corresponding editor,
 open Library, choose its type, name it, and select Save current. Load replaces
@@ -89,11 +92,12 @@ Use `python -m phonology_engine` as an alternative to the installed command.
 | `a > ∅ / _#` | Delete final a. |
 | `∅ > ə / k_t` | Insert ə between k and t. |
 | `t͡ʃ > ʃ` | Replace a literal multi-character IPA sequence. |
+| `p(t) > b` | Match p optionally followed by t; parentheses mark an optional sequence. |
 
 Rules run in order. Each rule makes a left-to-right, nonoverlapping pass over its input
 using the original form for context. Insertions are considered once per Unicode
 code-point boundary, including word edges. A semicolon starts a comment.
-Both `>` and `→` are accepted. In the browser, define classes with `V = a e i o u`.
+Both `>` and `→` are accepted. Parenthesized sequences are optional in sound-change patterns and contexts, so `p(t) > b` matches `p` and `pt`. In the browser, define classes with `V = a e i o u`.
 For the Python CLI, define classes in a JSON file, e.g.
 `{"V": ["a", "e", "i", "o", "u"]}`.
 
@@ -117,8 +121,10 @@ for step in engine.trace("apa"):
 ## Current limitations
 
 This is an initial development release, not a full linguistic model.
-Patterns are literal Unicode strings and named classes; input and output are
-normalized to NFC. Segment boundaries, syllabification, stress, feature matrices,
+Patterns support literal Unicode strings, named classes, and optional
+parenthesized sequences; input and output are normalized to NFC. The generator
+uses explicitly entered syllable patterns and does not infer syllabification,
+stress, feature matrices,
 variable binding, and morphophonological rules are not inferred. Combining marks
 and affricates are not automatically treated as indivisible segments. Rules must
 be authored by the user; the engine does not automatically reconstruct languages.
