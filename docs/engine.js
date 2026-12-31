@@ -287,14 +287,19 @@
       if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max > 8 || min > max) {
         throw new RuleError("Syllable range must be between 1 and 8, with minimum no greater than maximum");
       }
-      const makeSyllable = template => template.slots.map(slot => {
-        if (slot.optional) {
-          if (random() >= 0.15) return "";
-          const choices = slot.slice(1);
-          return choices[Math.floor(random() * choices.length)];
-        }
-        return slot[Math.floor(random() * slot.length)];
-      }).join("");
+      const makeSyllable = template => {
+        let optionalConsonantIndex = 0;
+        return template.slots.map(slot => {
+          if (slot.optional) {
+            const probability = 0.6 / (3 ** optionalConsonantIndex);
+            optionalConsonantIndex++;
+            if (random() >= probability) return "";
+            const choices = slot.slice(1);
+            return choices[Math.floor(random() * choices.length)];
+          }
+          return slot[Math.floor(random() * slot.length)];
+        }).join("");
+      };
       const forms = new Set();
       const attempts = Math.min(500000, Math.max(3000, count * 100));
       for (let attempt = 0; attempt < attempts && forms.size < count; attempt++) {
