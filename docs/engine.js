@@ -82,29 +82,42 @@
 
   function pattern(value, classes, position) {
     value = literal(value);
-    const parts = [];
-    let i = 0;
-    while (i < value.length) {
-      const char = String.fromCodePoint(value.codePointAt(i));
-      if (char === "{") {
-        const end = value.indexOf("}", i + 1);
-        if (end === -1) throw new RuleError("Unclosed class in " + value);
-        const name = value.slice(i + 1, end);
-        if (!Object.hasOwn(classes, name)) throw new RuleError("Unknown class: " + name);
-        parts.push("(?:" + classes[name].map(escape).join("|") + ")");
-        i = end + 1;
-        continue;
+    function parse(i, nested = false) {
+      const parts = [];
+      while (i < value.length) {
+        const char = String.fromCodePoint(value.codePointAt(i));
+        if (char === ")") {
+          if (!nested) throw new RuleError("Unmatched ) in pattern");
+          return [parts.join(""), i + 1];
+        }
+        if (char === "(") {
+          const [inner, next] = parse(i + 1, true);
+          parts.push("(?:" + inner + ")?");
+          i = next;
+          continue;
+        }
+        if (char === "{") {
+          const end = value.indexOf("}", i + 1);
+          if (end === -1) throw new RuleError("Unclosed class in " + value);
+          const name = value.slice(i + 1, end);
+          if (!Object.hasOwn(classes, name)) throw new RuleError("Unknown class: " + name);
+          parts.push("(?:" + classes[name].map(escape).join("|") + ")");
+          i = end + 1;
+          continue;
+        }
+        if (char === "}") throw new RuleError("Unmatched }");
+        if (char === "#") {
+          if (position === "left" && i === 0) parts.push("^");
+          else if (position === "right" && i === value.length - 1) parts.push(endAnchor);
+          else throw new RuleError("# is only allowed at the outer edge of a context");
+        } else if ("_/>".includes(char)) throw new RuleError("Reserved character in pattern: " + char);
+        else parts.push(escape(char));
+        i += char.length;
       }
-      if (char === "}") throw new RuleError("Unmatched }");
-      if (char === "#") {
-        if (position === "left" && i === 0) parts.push("^");
-        else if (position === "right" && i === value.length - 1) parts.push(endAnchor);
-        else throw new RuleError("# is only allowed at the outer edge of a context");
-      } else if ("_/>".includes(char)) throw new RuleError("Reserved character in pattern: " + char);
-      else parts.push(escape(char));
-      i += char.length;
+      if (nested) throw new RuleError("Unclosed optional group in pattern");
+      return [parts.join(""), i];
     }
-    return parts.join("");
+    return parse(0)[0];
   }
 
   function compile(rule, classes) {
@@ -199,51 +212,74 @@
   // Generate unique forms from inventories and explicit phonotactic templates.
   // A single uppercase letter refers to a class; use braces for longer names.
   function generateWords(text, groups, count, {random = Math.random} = {}) {
-    if (!Number.isInteger(count) || count < 1 || count > 5000) {
-      throw new RuleError("Word count must be between 1 and 5,000");
-    }
+    if (!Number.isInteger(count) || count < 1 || count > 5000) throw new RuleError("Word count must be between 1 and 5,000");
     const classes = validateClasses(groups);
     const templates = [];
     const lines = splitLines(text).map(line => line.split(";", 1)[0].trim()).filter(Boolean);
     if (!lines.length) throw new RuleError("Enter at least one pattern");
     if (lines.length > 100) throw new RuleError("Use no more than 100 patterns");
+    const expandSlots = slots => {
+      let forms = [""];
+      for (const choices of slots) {
+        const next = [];
+        for (const prefix of forms) for (const choice of choices) next.push(prefix + choice);
+        forms = next;
+        if (forms.length > 20000) throw new RuleError("An optional group expands to too many forms");
+      }
+      return forms;
+    };
     for (const line of lines) {
       if (codePointLength(line) > 256) throw new RuleError("A pattern exceeds 256 characters");
-      const slots = [];
-      let i = 0, weight = 1, maxLength = 0;
-      const getClass = name => {
-        if (!Object.hasOwn(classes, name)) throw new RuleError("Unknown class: " + name);
-        return classes[name];
-      };
-      while (i < line.length) {
-        const char = String.fromCodePoint(line.codePointAt(i));
-        if (/\s/u.test(char)) { i += char.length; continue; }
-        let choices;
-        if (char === "{") {
-          const end = line.indexOf("}", i + 1);
-          if (end === -1) throw new RuleError("Unclosed class in pattern: " + line);
-          choices = getClass(line.slice(i + 1, end));
-          i = end + 1;
-        } else {
+      const parseSequence = (start, nested = false) => {
+        const slots = [];
+        let i = start;
+        while (i < line.length) {
+          const char = String.fromCodePoint(line.codePointAt(i));
+          if (char === ")") {
+            if (!nested) throw new RuleError("Unmatched ) in pattern");
+            return [slots, i + 1];
+          }
+          if (char === "(") {
+            const [innerSlots, next] = parseSequence(i + 1, true);
+            slots.push(["", ...expandSlots(innerSlots)]);
+            i = next;
+            continue;
+          }
+          if (char === "{") {
+            const end = line.indexOf("}", i + 1);
+            if (end === -1) throw new RuleError("Unclosed class in pattern: " + line);
+            const name = line.slice(i + 1, end);
+            if (!Object.hasOwn(classes, name)) throw new RuleError("Unknown class: " + name);
+            slots.push(classes[name]);
+            i = end + 1;
+            continue;
+          }
           if (char === "}") throw new RuleError("Unmatched } in pattern");
           if (char === "∅") throw new RuleError("Use a shorter pattern instead of ∅");
-          choices = /^[A-Z]$/u.test(char) ? getClass(char) : [char];
+          if (char === "." || /\s/u.test(char)) { i += char.length; continue; }
+          if (/^[A-Z]$/u.test(char)) {
+            if (!Object.hasOwn(classes, char)) throw new RuleError("Unknown class: " + char);
+            slots.push(classes[char]);
+          } else slots.push([char]);
           i += char.length;
         }
-        slots.push(choices);
-        maxLength += choices.reduce((longest, choice) => Math.max(longest, codePointLength(choice)), 0);
-        if (maxLength > 256) throw new RuleError("A generated word could exceed 256 characters");
+        if (nested) throw new RuleError("Unclosed optional group in pattern");
+        return [slots, i];
+      };
+      const [slots] = parseSequence(0);
+      if (!slots.length) continue;
+      let weight = 1, maxLength = 0;
+      for (const choices of slots) {
         weight = Math.min(Number.MAX_SAFE_INTEGER, weight * choices.length);
+        maxLength += choices.reduce((longest, choice) => Math.max(longest, codePointLength(choice)), 0);
       }
-      if (slots.length) templates.push({slots, weight});
+      if (maxLength > 256) throw new RuleError("A generated word could exceed 256 characters");
+      templates.push({slots, weight});
     }
     if (!templates.length) throw new RuleError("Enter at least one pattern");
-
     const total = templates.reduce((sum, template) => sum + template.weight, 0);
     const forms = new Set();
     if (total <= 20000) {
-      // Enumerate small inventories so exhausted searches always return every
-      // distinct form, including overlapping templates and NFC-equivalent words.
       for (const {slots} of templates) {
         const visit = (index, prefix) => {
           if (index === slots.length) { forms.add(nfc(prefix)); return; }
@@ -251,20 +287,16 @@
         };
         visit(0, "");
       }
-      const result = Array.from(forms);
-      const size = Math.min(count, result.length);
+      const result = Array.from(forms), size = Math.min(count, result.length);
       for (let i = 0; i < size; i++) {
         const pick = i + Math.floor(random() * (result.length - i));
         [result[i], result[pick]] = [result[pick], result[i]];
       }
       return result.slice(0, size);
     }
-    // Sample larger spaces with a finite retry budget. Weight templates by
-    // their product size to avoid repeatedly selecting tiny inventories.
     const attempts = Math.min(300000, Math.max(1000, count * 60));
     for (let attempt = 0; attempt < attempts && forms.size < count; attempt++) {
-      let pick = random() * total;
-      let template = templates[templates.length - 1];
+      let pick = random() * total, template = templates[templates.length - 1];
       for (const candidate of templates) {
         pick -= candidate.weight;
         if (pick < 0) { template = candidate; break; }
