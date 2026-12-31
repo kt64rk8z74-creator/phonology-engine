@@ -206,6 +206,8 @@ const assert = require("node:assert/strict");
   await view("generate");
   assert.equal(await page.locator("#run").isVisible(), false);
   await page.locator("#patterns").fill("CV");
+  await page.locator("#min-syllables").fill("1");
+  await page.locator("#max-syllables").fill("1");
   await page.locator("#generation-count").fill("10");
   await page.locator("#generate-words").click();
   assert.equal(await page.locator("#generated-count").innerText(), "4 / 10 words");
