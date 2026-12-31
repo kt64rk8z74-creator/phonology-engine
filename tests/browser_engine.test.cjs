@@ -86,3 +86,16 @@ test("generator samples larger spaces with no duplicate word forms", () => {
   assert.equal(new Set(result).size, 200);
   assert.ok(result.every(word => /^[ptkbdɡmnsr]{6}$/u.test(word)));
 });
+
+test("generator composes syllable templates into configurable multisyllabic words", () => {
+  const groups = {C: ["p", "t"], V: ["a", "i"]};
+  let seed = 98765;
+  const random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
+  const words = generateWords("CV", groups, 40, {minSyllables: 2, maxSyllables: 4, random});
+  assert.equal(words.length, 40);
+  assert.ok(words.every(word => word.length >= 4 && word.length <= 8 && word.length % 2 === 0));
+  const optional = generateWords("C(C)V(C)", groups, 100, {minSyllables: 1, maxSyllables: 1, random});
+  assert.ok(optional.some(word => word.length === 1));
+  assert.ok(optional.some(word => word.length === 4));
+  assert.throws(() => generateWords("CV", groups, 5, {minSyllables: 4, maxSyllables: 2}), /Syllable range/);
+});
