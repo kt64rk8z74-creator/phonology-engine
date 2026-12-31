@@ -242,7 +242,7 @@
           }
           if (char === "(") {
             const [innerSlots, next] = parseSequence(i + 1, true);
-            const optionalChoices = expandSlots(innerSlots);
+            const optionalChoices = ["", ...expandSlots(innerSlots)];
             optionalChoices.optional = true;
             slots.push(optionalChoices);
             i = next;
