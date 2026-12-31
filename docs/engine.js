@@ -211,7 +211,8 @@
   }
   // Generate unique forms from inventories and explicit phonotactic templates.
   // A single uppercase letter refers to a class; use braces for longer names.
-  function generateWords(text, groups, count, {random = Math.random} = {}) {
+  function generateWords(text, groups, count, options = {}) {
+    const random = options.random || Math.random;
     if (!Number.isInteger(count) || count < 1 || count > 5000) throw new RuleError("Word count must be between 1 and 5,000");
     const classes = validateClasses(groups);
     const templates = [];
@@ -278,6 +279,27 @@
     }
     if (!templates.length) throw new RuleError("Enter at least one pattern");
     const total = templates.reduce((sum, template) => sum + template.weight, 0);
+    const {minSyllables, maxSyllables} = options;
+    if (minSyllables !== undefined || maxSyllables !== undefined) {
+      const min = minSyllables ?? 1, max = maxSyllables ?? min;
+      if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max > 8 || min > max) {
+        throw new RuleError("Syllable range must be between 1 and 8, with minimum no greater than maximum");
+      }
+      const makeSyllable = template => template.slots.map(slot => slot[Math.floor(random() * slot.length)]).join("");
+      const forms = new Set();
+      const attempts = Math.min(500000, Math.max(3000, count * 100));
+      for (let attempt = 0; attempt < attempts && forms.size < count; attempt++) {
+        const syllableCount = min + Math.floor(random() * (max - min + 1));
+        let word = "";
+        for (let i = 0; i < syllableCount; i++) {
+          const template = templates[Math.floor(random() * templates.length)];
+          word += makeSyllable(template);
+        }
+        if (codePointLength(word) > 256) throw new RuleError("A generated word could exceed 256 characters");
+        forms.add(nfc(word));
+      }
+      return Array.from(forms);
+    }
     const forms = new Set();
     if (total <= 20000) {
       for (const {slots} of templates) {
