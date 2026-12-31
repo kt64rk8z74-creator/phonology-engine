@@ -37,7 +37,7 @@ test("rule matching uses the original word for each pass", () => {
 });
 
 test("optional parenthesized sequences work in rules and contexts", () => {
-  assert.equal(new Engine(["p(t) > b"]).applyMany(["pa", "pta", "pata"]), ["ba", "ba", "baba"].join("\n").split("\n").length === 3 ? ["ba", "ba", "baba"] : []);
+  assert.deepEqual(new Engine(["p(t) > b"]).applyMany(["pa", "pta", "pata"]), ["ba", "ba", "bata"]);
   const contextual = new Engine(["t > d / (s)_"]);
   assert.deepEqual(contextual.applyMany(["ta", "sta"]), ["da", "sda"]);
   assert.throws(() => new Engine(["p(t > b"]), /Unclosed optional group/);
@@ -47,7 +47,7 @@ test("generator supports optional sequences and multisyllabic patterns", () => {
   const groups = {C: ["p", "t"], V: ["a", "i"]};
   const optional = generateWords("C(C)V(C)", groups, 100);
   assert.equal(optional.length, 36);
-  assert.ok(optional.includes("papa"));
+  assert.ok(optional.includes("ppap"));
   const multisyllabic = generateWords("CV.CV", groups, 100);
   assert.equal(multisyllabic.length, 16);
   assert.ok(multisyllabic.every(word => word.length === 4));
