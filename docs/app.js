@@ -7,8 +7,8 @@
   const minSyllables = el("min-syllables"), maxSyllables = el("max-syllables");
   const pageSize = 40, maxWords = 5000, maxRules = 100, maxLength = 4096;
   const example = {
-    words: "apa\nata\naka\npata\nkataka\nipa\noki\nɛta\npat\nkanta",
-    rules: "; Intervocalic voicing\np > b / {V}_{V}\nt > d / {V}_{V}\nk > ɡ / {V}_{V}\n; Final vowel loss\na > ∅ / _#",
+    words: "pa\nti\npat\napa\nata\naka\npata\nkataka\npataka\nipa\noki\nɛta\nkanta",
+    rules: "; Intervocalic voicing\np > b / {V}_{V}\nt > d / {V}_{V}\nk > ɡ / {V}_{V}\n; Final vowel loss\n{V} > ∅ / {C}{V}{C}_#",
     classes: "V = a e i o u ɛ ɔ ə\nC = p t k b d ɡ m n s"
   };
   const themeKey = "phonology-engine-theme-v1";
