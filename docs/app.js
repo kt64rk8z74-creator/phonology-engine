@@ -4,6 +4,7 @@
   const el = id => document.getElementById(id);
   const wordsInput = el("words"), rulesInput = el("rules"), classesInput = el("classes");
   const patternsInput = el("patterns"), generationCount = el("generation-count");
+  const minSyllables = el("min-syllables"), maxSyllables = el("max-syllables");
   const pageSize = 40, maxWords = 5000, maxRules = 100, maxLength = 4096;
   const example = {
     words: "apa\nata\naka\npata\nkataka\nipa\noki\nɛta\npat\nkanta",
@@ -55,7 +56,7 @@
   let lastEditor = wordsInput;
   let activeView = "words";
   const undoStack = [], redoStack = [];
-  const draftFields = {words: wordsInput, rules: rulesInput, classes: classesInput, patterns: patternsInput, generationCount};
+  const draftFields = {words: wordsInput, rules: rulesInput, classes: classesInput, patterns: patternsInput, generationCount, minSyllables, maxSyllables};
   let historyCurrent = null, historyGroup = null;
   const historyLimit = 50, historyBudget = 8 * 1024 * 1024;
   const formatNumber = n => n.toLocaleString();
@@ -718,7 +719,7 @@
     try {
       const count = Number(generationCount.value);
       if (patternsInput.value.length > 15000 || classesInput.value.length > 15000) throw new RuleError("Patterns and classes must each be shorter than 15,000 characters.");
-      const words = generateWords(patternsInput.value, parseClasses(classesInput.value), count);
+      const words = generateWords(patternsInput.value, parseClasses(classesInput.value), count, {minSyllables: Number(minSyllables.value), maxSyllables: Number(maxSyllables.value)});
       el("generated-words").value = words.join("\n");
       el("generated-count").textContent = words.length === count
         ? formatNumber(words.length) + " words"
