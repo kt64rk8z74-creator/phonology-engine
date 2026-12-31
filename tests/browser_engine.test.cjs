@@ -36,6 +36,23 @@ test("rule matching uses the original word for each pass", () => {
   assert.equal(new Engine(["[ > x", "] > y", "+ > z"]).apply("[a]+"), "xayz");
 });
 
+test("optional parenthesized sequences work in rules and contexts", () => {
+  assert.equal(new Engine(["p(t) > b"]).applyMany(["pa", "pta", "pata"]), ["ba", "ba", "baba"].join("\n").split("\n").length === 3 ? ["ba", "ba", "baba"] : []);
+  const contextual = new Engine(["t > d / (s)_"]);
+  assert.deepEqual(contextual.applyMany(["ta", "sta"]), ["da", "sda"]);
+  assert.throws(() => new Engine(["p(t > b"]), /Unclosed optional group/);
+});
+
+test("generator supports optional sequences and multisyllabic patterns", () => {
+  const groups = {C: ["p", "t"], V: ["a", "i"]};
+  const optional = generateWords("C(C)V(C)", groups, 100);
+  assert.equal(optional.length, 36);
+  assert.ok(optional.includes("papa"));
+  const multisyllabic = generateWords("CV.CV", groups, 100);
+  assert.equal(multisyllabic.length, 16);
+  assert.ok(multisyllabic.every(word => word.length === 4));
+});
+
 test("invalid rules and classes report useful errors", () => {
   for (const rule of ["a e", "a > ", "a > b / a", "a > b / _{Missing}", "# > a",
     "a > b / _#a", "a > {V}", "a∅ > b"]) {
