@@ -242,7 +242,9 @@
           }
           if (char === "(") {
             const [innerSlots, next] = parseSequence(i + 1, true);
-            slots.push(["", ...expandSlots(innerSlots)]);
+            const optionalChoices = expandSlots(innerSlots);
+            optionalChoices.optional = true;
+            slots.push(optionalChoices);
             i = next;
             continue;
           }
@@ -285,7 +287,10 @@
       if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max > 8 || min > max) {
         throw new RuleError("Syllable range must be between 1 and 8, with minimum no greater than maximum");
       }
-      const makeSyllable = template => template.slots.map(slot => slot[Math.floor(random() * slot.length)]).join("");
+      const makeSyllable = template => template.slots.map(slot => {
+        if (slot.optional && random() >= 0.25) return "";
+        return slot[Math.floor(random() * slot.length)];
+      }).join("");
       const forms = new Set();
       const attempts = Math.min(500000, Math.max(3000, count * 100));
       for (let attempt = 0; attempt < attempts && forms.size < count; attempt++) {
