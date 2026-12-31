@@ -362,7 +362,7 @@ const assert = require("node:assert/strict");
   await page.waitForFunction(() => document.querySelector("#words").value === "pata\nɛta");
   const checkProject = async () => {
     for (const [key, value] of Object.entries(projectState)) {
-      const id = key === "generationCount" ? "generation-count" : key;
+      const id = ({generationCount: "generation-count", minSyllables: "min-syllables", maxSyllables: "max-syllables"})[key] || key;
       assert.equal(await page.locator("#" + id).inputValue(), value);
     }
   };
