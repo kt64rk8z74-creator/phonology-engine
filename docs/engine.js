@@ -288,7 +288,11 @@
         throw new RuleError("Syllable range must be between 1 and 8, with minimum no greater than maximum");
       }
       const makeSyllable = template => template.slots.map(slot => {
-        if (slot.optional && random() >= 0.25) return "";
+        if (slot.optional) {
+          if (random() >= 0.15) return "";
+          const choices = slot.slice(1);
+          return choices[Math.floor(random() * choices.length)];
+        }
         return slot[Math.floor(random() * slot.length)];
       }).join("");
       const forms = new Set();
