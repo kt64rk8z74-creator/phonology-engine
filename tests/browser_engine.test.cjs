@@ -94,8 +94,8 @@ test("generator composes syllable templates into configurable multisyllabic word
   const words = generateWords("CV", groups, 40, {minSyllables: 2, maxSyllables: 4, random});
   assert.equal(words.length, 40);
   assert.ok(words.every(word => word.length >= 4 && word.length <= 8 && word.length % 2 === 0));
-  const optional = generateWords("C(C)V(C)", groups, 100, {minSyllables: 1, maxSyllables: 1, random});
+  const optional = generateWords("(C)V(C)", groups, 100, {minSyllables: 1, maxSyllables: 1, random});
   assert.ok(optional.some(word => word.length === 1));
-  assert.ok(optional.some(word => word.length === 4));
+  assert.ok(optional.some(word => word.length === 3));
   assert.throws(() => generateWords("CV", groups, 5, {minSyllables: 4, maxSyllables: 2}), /Syllable range/);
 });
