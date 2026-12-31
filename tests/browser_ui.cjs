@@ -348,7 +348,7 @@ const assert = require("node:assert/strict");
   await view("generate");
   await page.locator("#patterns").fill("CV\nCVC");
   await page.locator("#generation-count").fill("21");
-  const projectState = {words: "pata\nɛta", rules: "a → e", classes: "C = p t ʁ\nV = a ɛ", patterns: "CV\nCVC", generationCount: "21"};
+  const projectState = {words: "pata\nɛta", rules: "a → e", classes: "C = p t ʁ\nV = a ɛ", patterns: "CV\nCVC", generationCount: "21", minSyllables: "1", maxSyllables: "1"};
   await page.locator("#project-toggle").click();
   const [projectDownload] = await Promise.all([page.waitForEvent("download"), page.locator("#project-export").click()]);
   assert.equal(projectDownload.suggestedFilename(), "phonology-project.json");
