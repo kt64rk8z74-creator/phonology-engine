@@ -486,7 +486,7 @@ footer {
   padding: 12px 2px 0;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   letter-spacing: .06em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 @media (max-width: 760px) {
   .intro {
