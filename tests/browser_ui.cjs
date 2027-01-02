@@ -37,7 +37,7 @@ const assert = require("node:assert/strict");
   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
   assert.notEqual(await rootBackground(), lightBackground);
   assert.equal(await page.locator("html").evaluate(node => getComputedStyle(node).colorScheme), "dark");
-  assert.equal(await page.locator("#words").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(27, 34, 30)");
+  assert.equal(await page.locator("#words").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(40, 39, 32)");
   if (process.env.PHONOLOGY_SCREENSHOTS) await page.screenshot({path: "phonology-dark.png", fullPage: true});
   await page.reload();
   await page.waitForSelector("#result-body tr", {state: "attached"});
