@@ -16,7 +16,7 @@
       document.documentElement.dataset.theme = theme;
     }());
   </script>
-  <link rel="stylesheet" href="styles.css?v=bauhaus-kurrent-1">
+  <link rel="stylesheet" href="styles.css?v=workbench-layout-2">
   <script defer src="engine.js?v=validation-1"></script>
   <script defer src="app.js?v=project-tools-1"></script>
 </head>
@@ -31,27 +31,24 @@
   <main>
     <div class="intro">
       <div class="intro-copy">
-        <span class="intro-kicker">Field notes / phonology 01</span>
         <h1>Phonology Engine</h1>
         <p>Apply sound changes to a lexicon and trace the evolution of its words.</p>
-      </div>
-      <div class="intro-plate" aria-hidden="true">
-        <div class="plate-meta"><span>Plate / 01</span><span>Conditioned shift</span></div>
-        <div class="plate-equation"><span>p</span><span class="plate-arrow">→</span><span>b</span></div>
-        <div class="plate-context"><span>V</span><i></i><span class="plate-target">p</span><i></i><span>V</span></div>
-        <div class="plate-caption"><span class="plate-script">Lautwandel</span><span>Voicing between vowels</span></div>
       </div>
     </div>
     <section class="workspace" id="workbench" aria-label="Sound-change workbench">
       <div class="tools" aria-label="Workbench tools">
-        <button type="button" class="text-button tool-toggle" id="ipa-toggle" aria-controls="ipa-tool" aria-expanded="false">IPA symbols</button>
-        <button type="button" class="text-button tool-toggle" id="syntax-toggle" aria-controls="syntax-tool" aria-expanded="false">Rule syntax</button>
-        <button type="button" class="text-button tool-toggle" id="project-toggle" aria-controls="project-tool" aria-expanded="false">Project</button>
-        <div class="history-tools" aria-label="Edit history">
-          <button type="button" class="text-button" id="undo" title="Undo (Ctrl or Command + Z)" disabled>Undo</button>
-          <button type="button" class="text-button" id="redo" title="Redo (Ctrl or Command + Shift + Z)" disabled>Redo</button>
+        <div class="reference-tools" aria-label="Reference tools">
+          <button type="button" class="text-button tool-toggle" id="ipa-toggle" aria-controls="ipa-tool" aria-expanded="false">IPA symbols</button>
+          <button type="button" class="text-button tool-toggle" id="syntax-toggle" aria-controls="syntax-tool" aria-expanded="false">Rule syntax</button>
         </div>
-        <button type="button" class="text-button example-button" id="example">Load example</button>
+        <div class="project-tools">
+          <button type="button" class="text-button tool-toggle" id="project-toggle" aria-controls="project-tool" aria-expanded="false">Project</button>
+          <div class="history-tools" aria-label="Edit history">
+            <button type="button" class="text-button" id="undo" title="Undo (Ctrl or Command + Z)" disabled>Undo</button>
+            <button type="button" class="text-button" id="redo" title="Redo (Ctrl or Command + Shift + Z)" disabled>Redo</button>
+          </div>
+          <button type="button" class="text-button example-button" id="example">Load example</button>
+        </div>
       </div>
       <div class="tool-content project-actions" id="project-tool" hidden>
         <button type="button" class="button secondary" id="project-import">Import project</button>
@@ -187,7 +184,7 @@
         </dl>
       </div>
       <div class="workbench">
-        <div class="workbench-bar">
+        <aside class="workbench-rail" aria-label="Workbench navigation">
           <nav class="views" aria-label="Workbench views">
             <button type="button" data-view="words" aria-pressed="true" aria-controls="words-view">Words</button>
             <button type="button" data-view="generate" aria-pressed="false" aria-controls="generate-view">Generate</button>
@@ -197,8 +194,11 @@
             <button type="button" data-view="derivation" aria-pressed="false" aria-controls="derivation-view">Derivation</button>
             <button type="button" data-view="library" aria-pressed="false" aria-controls="library-view">Library</button>
           </nav>
-          <button type="button" class="button primary" id="run" title="Apply rules (Ctrl or Command + Enter)">Apply rules</button>
-        </div>
+          <div class="rail-action">
+            <button type="button" class="button primary" id="run" title="Apply rules (Ctrl or Command + Enter)">Apply rules</button>
+          </div>
+        </aside>
+        <div class="workbench-stage">
         <div id="error" class="error" role="alert" hidden></div>
         <div id="words-view" class="view" aria-label="Source lexicon">
           <label class="visually-hidden" for="words">Source lexicon</label>
@@ -317,6 +317,7 @@ CCV</textarea>
             <span id="trace-stale" class="status" role="status" hidden>Outdated</span>
           </div>
           <div id="trace" aria-live="polite"></div>
+        </div>
         </div>
       </div>
       <footer><a href="https://github.com/kt64rk8z74-creator/phonology-engine/blob/main/LICENSE">MIT license</a></footer>
